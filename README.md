@@ -76,8 +76,24 @@ a customer who is online is changed, their session is disconnected so the change
 The panel with made-up customers. Click a picture to see it full size.
 
 <p align="center">
-  <a href="art/screenshots/dashboard.png"><img src="art/screenshots/dashboard.png" alt="Dashboard: customers online, expiring and expired, money collected and dues"></a>
+  <a href="art/screenshots/dashboard.png"><img src="art/screenshots/dashboard.png" alt="Dashboard in the Command center layout: online, active, money collected, dues, what needs attention and the money chart"></a><br>
+  <sub>The dashboard in the <b>Command center</b> layout. There are seven layouts: each staff member picks one on Appearance, and App settings holds the default.</sub>
 </p>
+
+<table>
+  <tr>
+    <td width="50%"><a href="art/screenshots/dashboard-inbox.png"><img src="art/screenshots/dashboard-inbox.png" alt="Dashboard in the Action inbox layout"></a><br><sub><b>Action inbox:</b> what needs doing today as a list of tasks.</sub></td>
+    <td width="50%"><a href="art/screenshots/dashboard-money.png"><img src="art/screenshots/dashboard-money.png" alt="Dashboard in the Money first layout"></a><br><sub><b>Money first:</b> collections, invoices and dues first.</sub></td>
+  </tr>
+  <tr>
+    <td><a href="art/screenshots/dashboard-renewals.png"><img src="art/screenshots/dashboard-renewals.png" alt="Dashboard in the Renewals radar layout"></a><br><sub><b>Renewals radar:</b> who expires when, and who has no renewal set.</sub></td>
+    <td><a href="art/screenshots/dashboard-network.png"><img src="art/screenshots/dashboard-network.png" alt="Dashboard in the Network ops layout"></a><br><sub><b>Network ops:</b> who is online, the NAS and the IP ranges.</sub></td>
+  </tr>
+  <tr>
+    <td><a href="art/screenshots/dashboard-briefing.png"><img src="art/screenshots/dashboard-briefing.png" alt="Dashboard in the Daily briefing layout"></a><br><sub><b>Daily briefing:</b> to-dos and today against yesterday, on one short page.</sub></td>
+    <td><a href="art/screenshots/dashboard-classic.png"><img src="art/screenshots/dashboard-classic.png" alt="Dashboard in the Classic layout"></a><br><sub><b>Classic:</b> every figure as a card, as before.</sub></td>
+  </tr>
+</table>
 
 <table>
   <tr>
