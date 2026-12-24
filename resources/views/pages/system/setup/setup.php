@@ -6,6 +6,7 @@ use App\Billing\Company;
 use App\Billing\Countries;
 use App\Billing\India\GstStates;
 use App\Billing\LatinText;
+use App\Enums\NasType;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Livewire\Concerns\BuildsRouterSetup;
@@ -24,7 +25,6 @@ use App\Support\NasRules;
 use App\Support\PhoneLength;
 use App\Support\PlanRules;
 use App\Support\RateLimit;
-use App\Support\RouterOsVersion;
 use App\Support\Selfcare;
 use App\Support\Setup\CountryDefaults;
 use App\Support\Setup\FirstRunSetup;
@@ -99,6 +99,11 @@ new #[Title('Setup')] class extends Component
     public string $secret = '';
 
     public string $routeros_version = '';
+
+    /** The NAS type (NasType value); not `type`, so it is clear which form it belongs to. */
+    public string $nas_type = 'mikrotik';
+
+    public bool $require_message_auth = true;
 
     public ?int $nasId = null;
 
@@ -295,6 +300,21 @@ new #[Title('Setup')] class extends Component
     }
 
     #[Computed]
+    public function nasKind(): NasType
+    {
+        return NasType::tryFrom($this->nas_type) ?? NasType::Mikrotik;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Computed]
+    public function nasTypes(): array
+    {
+        return NasType::options();
+    }
+
+    #[Computed]
     public function routers(): string
     {
         return FirstRunSetup::routers();
@@ -321,14 +341,14 @@ new #[Title('Setup')] class extends Component
 
         $this->shortname = trim($this->shortname);
         $this->nasname = IpAddress::normalize($this->nasname) ?? trim($this->nasname);
-        $rules = NasRules::rules();
+        $rules = NasRules::rules(typeField: 'nas_type');
 
         if ($this->usesTunnel) {
             $rules['shortname'][] = 'regex:/^[A-Za-z0-9_-]{1,32}$/D';
         }
 
         $validated = $this->validate(
-            array_intersect_key($rules, array_flip(['shortname', 'nasname', 'secret', 'routeros_version'])),
+            array_intersect_key($rules, array_flip(['shortname', 'nasname', 'secret', 'nas_type', 'require_message_auth', 'routeros_version'])),
             [...NasRules::messages(), 'shortname.regex' => __('Use letters, digits, - and _ only, as the tunnel script takes it.')],
         );
 
@@ -336,9 +356,7 @@ new #[Title('Setup')] class extends Component
             'shortname' => $validated['shortname'],
             'nasname' => $validated['nasname'],
             'secret' => $validated['secret'],
-            'routeros_version' => trim($validated['routeros_version']),
-            'require_message_auth' => RouterOsVersion::parse($validated['routeros_version'])->sendsMessageAuthenticator(),
-            'type' => 'mikrotik',
+            ...NasRules::typeAttributes(['type' => $validated['nas_type']] + $validated),
         ]);
 
         $this->nasId = $nas->id;
@@ -421,8 +439,10 @@ new #[Title('Setup')] class extends Component
             'disabled_range' => ['required', 'string', $this->rangeRule(...)],
             'gateway' => ['nullable', 'ipv4', $this->gatewayRule(...)],
             'pppoe_interface' => ['nullable', 'regex:'.self::INTERFACE_NAME],
+            'internet_interface' => ['nullable', 'regex:'.self::INTERFACE_NAME],
         ], [
             'pppoe_interface.regex' => __('Use the name as the NAS shows it: letters, digits and . _ - only.'),
+            'internet_interface.regex' => __('Use the name as the NAS shows it: letters, digits and . _ - only.'),
             'pool_name.regex' => __('Use letters, digits and . _ - only, as on the NAS.'),
             'disabled_pool_name.regex' => __('Use letters, digits and . _ - only, as on the NAS.'),
         ]);
@@ -915,6 +935,8 @@ new #[Title('Setup')] class extends Component
         $this->nasname = $nas->nasname;
         $this->secret = $nas->secret;
         $this->routeros_version = (string) $nas->routeros_version;
+        $this->nas_type = $nas->kind()->value;
+        $this->require_message_auth = (bool) $nas->require_message_auth;
     }
 
     /**

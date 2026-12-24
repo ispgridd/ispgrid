@@ -291,6 +291,88 @@ it('shows the RADIUS commands instead of a tunnel command on the same network', 
         ->assertSee('/radius add address=192.168.88.10 service=ppp,hotspot');
 });
 
+it('adds a VyOS NAS without a RouterOS version and shows its RADIUS commands', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '192.168.88.10');
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')
+        ->set('nas_type', 'vyos')->set('shortname', 'vyos-1')->set('nasname', '192.168.88.2')
+        ->call('saveNas')->assertHasNoErrors()
+        ->assertSee('set service pppoe-server authentication radius server 192.168.88.10 key')
+        ->assertSee('message-authenticator include-access-request')
+        ->assertDontSee('/radius add');
+
+    expect(Nas::query()->sole())->type->toBe('vyos')->routeros_version->toBeNull()->require_message_auth->toBeTrue();
+});
+
+it('shows the complete accel-ppp file and host rules in the Pools step instead of RouterOS commands', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '192.168.88.10');
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')
+        ->set('nas_type', 'accel-ppp')->set('shortname', 'accel-1')->set('nasname', '192.168.88.3')
+        ->call('saveNas')->assertHasNoErrors()
+        ->assertSee('comes in the next step')
+        ->set('step', 'pools')
+        ->set('pool_range', '10.10.0.0/22')
+        ->set('disabled_pool_name', 'disabled_pool')->set('disabled_range', '172.16.250.0/24')
+        ->set('pppoe_interface', 'ens19')->set('internet_interface', 'ens18')
+        ->assertSee('10.10.0.2-255,name=pppoe_pool')
+        ->assertSee('attr=Mikrotik-Rate-Limit')
+        ->assertSee('oifname "ens18" masquerade')
+        ->assertSee('systemctl restart accel-ppp')
+        ->assertDontSee('/ip pool add');
+});
+
+it('shows VyOS commands, not the accel-ppp file, in the Pools step for a VyOS NAS, and says what is missing first', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '192.168.88.10');
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')
+        ->set('nas_type', 'vyos')->set('shortname', 'vyos-1')->set('nasname', '192.168.88.2')
+        ->call('saveNas')->assertHasNoErrors()
+        ->set('step', 'pools')
+        ->set('pool_range', '10.10.0.0/22')
+        ->assertSee('Fill in these to see the config: disabled pool, customers&#039; port, internet port.', false)
+        ->set('disabled_pool_name', 'disabled_pool')->set('disabled_range', '172.16.250.0/24')
+        ->set('pppoe_interface', 'eth1.103')->set('internet_interface', 'eth0')
+        ->assertSee("set service pppoe-server client-ip-pool 'pppoe_pool' range '10.10.0.2-10.10.0.255'")
+        ->assertDontSee('/etc/accel-ppp.conf')
+        ->assertDontSee('/ip pool add');
+});
+
+it('tells accel-ppp and VyOS operators to set up the tunnel by hand', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'wireguard');
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '10.250.0.1');
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')->set('nas_type', 'vyos')->set('shortname', 'vyos-1')
+        ->assertSee('wg-add-peer.sh vyos-1')
+        ->assertSee('Set up the tunnel on the NAS by hand')
+        ->set('nasname', '10.250.0.3')->call('saveNas')->assertHasNoErrors()
+        ->assertSee('set service pppoe-server authentication radius server 10.250.0.1 key');
+});
+
+it('says ISPGrid gives no L2TP help for accel-ppp or VyOS', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'l2tp');
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')->set('nas_type', 'accel-ppp')
+        ->assertSee('ISPGrid gives no L2TP help for accel-ppp or VyOS');
+});
+
+it('refuses an internet port name the NAS would not take', function () {
+    Livewire::test('pages::system.setup')->set('step', 'pools')
+        ->set('pool_range', '10.10.0.0/22')->set('disabled_pool_name', 'disabled_pool')->set('disabled_range', '172.16.250.0/24')
+        ->set('internet_interface', 'eth 0')->call('savePools')->assertHasErrors(['internet_interface']);
+});
+
+it('keeps the NAS type after a reload', function () {
+    Livewire::test('pages::system.setup')->set('step', 'nas')
+        ->set('nas_type', 'vyos')->set('shortname', 'vyos-1')->set('nasname', '192.168.88.2')
+        ->set('require_message_auth', false)->call('saveNas')->assertHasNoErrors();
+
+    Livewire::test('pages::system.setup')->assertSet('nas_type', 'vyos')->assertSet('require_message_auth', false);
+});
+
 it('builds the pool commands from the addresses typed and saves both pools', function () {
     AppSetting::put(FirstRunSetup::ROUTERS, 'wireguard');
     AppSetting::put(FirstRunSetup::RADIUS_IP, '10.250.0.1');

@@ -98,16 +98,7 @@ trait BuildsRouterSetup
     {
         $router = $this->setupRouter();
 
-        if ($router === null || $router->kind() === NasType::Mikrotik) {
-            return null;
-        }
-
-        $namesValid = preg_match(self::POOL_NAME, trim($this->pool_name)) === 1
-            && preg_match(self::POOL_NAME, trim($this->disabled_pool_name)) === 1;
-        $interfacesValid = preg_match(self::INTERFACE_NAME, trim($this->pppoe_interface)) === 1
-            && preg_match(self::INTERFACE_NAME, trim($this->internet_interface)) === 1;
-
-        if (! $namesValid || ! $interfacesValid || $this->poolBlock === null || $this->disabledBlock === null || $this->pppoeGateway === null) {
+        if ($router === null || $router->kind() === NasType::Mikrotik || $this->setupMissing !== []) {
             return null;
         }
 
@@ -125,16 +116,50 @@ trait BuildsRouterSetup
         );
     }
 
+    /**
+     * The fields the accel-ppp and VyOS config still waits for, by label: empty once every one is valid.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function setupMissing(): array
+    {
+        return array_keys(array_filter([
+            __('customers\' pool') => $this->poolBlock === null || preg_match(self::POOL_NAME, trim($this->pool_name)) !== 1,
+            __('disabled pool') => $this->disabledBlock === null || preg_match(self::POOL_NAME, trim($this->disabled_pool_name)) !== 1,
+            __('NAS address for PPPoE') => $this->pppoeGateway === null,
+            __('customers\' port') => preg_match(self::INTERFACE_NAME, trim($this->pppoe_interface)) !== 1,
+            __('internet port') => preg_match(self::INTERFACE_NAME, trim($this->internet_interface)) !== 1,
+        ]));
+    }
+
+    /**
+     * What to type before the config shows, or null once it does.
+     */
+    #[Computed]
+    public function setupHint(): ?string
+    {
+        if ($this->routerSetup !== null) {
+            return null;
+        }
+
+        if ($this->setupRouter() === null) {
+            return __('Save the NAS first to see its config.');
+        }
+
+        return __('Fill in these to see the config: :fields.', ['fields' => implode(', ', $this->setupMissing)]);
+    }
+
     #[Computed]
     public function accelConfig(): ?string
     {
-        return $this->routerSetup === null ? null : AccelPppConfig::file($this->routerSetup);
+        return $this->routerSetup?->router->kind() === NasType::AccelPpp ? AccelPppConfig::file($this->routerSetup) : null;
     }
 
     #[Computed]
     public function accelNftables(): ?string
     {
-        return $this->routerSetup === null ? null : AccelPppConfig::nftables($this->routerSetup);
+        return $this->routerSetup?->router->kind() === NasType::AccelPpp ? AccelPppConfig::nftables($this->routerSetup) : null;
     }
 
     /**
@@ -152,7 +177,7 @@ trait BuildsRouterSetup
     #[Computed]
     public function vyosPppoeCommands(): array
     {
-        return $this->routerSetup === null ? [] : VyosCommands::pppoe($this->routerSetup);
+        return $this->routerSetup?->router->kind() === NasType::Vyos ? VyosCommands::pppoe($this->routerSetup) : [];
     }
 
     /**

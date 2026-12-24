@@ -78,11 +78,19 @@
         <x-ui.card class="grid grid-cols-1 gap-5">
             <div>
                 <x-ui.heading>{{ __('First NAS') }}</x-ui.heading>
-                <x-ui.text muted class="mt-1">{{ __('The MikroTik router your PPPoE customers connect to. FreeRADIUS answers only the NAS added here.') }}</x-ui.text>
+                <x-ui.text muted class="mt-1">{{ __('The router your PPPoE customers connect to. FreeRADIUS answers only the NAS added here.') }}</x-ui.text>
             </div>
 
             @if ($nasId === null)
                 <form wire:submit="saveNas" class="grid grid-cols-1 gap-5">
+                    <x-ui.select
+                        wire:model.live="nas_type"
+                        :label="__('Type')"
+                        :options="$this->nasTypes"
+                        :description="$this->nasKind->asksRouterOsVersion() ? null : __('PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.', ['type' => $this->nasKind->label(), 'version' => $this->nasKind->testedVersion()])"
+                        required
+                    />
+
                     <x-ui.input wire:model.live.debounce.400ms="shortname" maxlength="32" english :label="__('NAS name')" placeholder="office-nas" required :description="$this->usesTunnel ? __('Letters, digits, - and _ only.') : null" />
 
                     @if ($this->usesTunnel)
@@ -95,16 +103,35 @@
                             @else
                                 <x-ui.text muted>{{ __('Type the NAS name above to see the command.') }}</x-ui.text>
                             @endif
-                            <x-ui.text>{{ __('2. Paste the commands it prints on the NAS. In the /radius line, put the secret below in place of THE-SECRET-OF-THIS-NAS-IN-ISPGRID.') }}</x-ui.text>
+                            @if ($this->nasKind->asksRouterOsVersion())
+                                <x-ui.text>{{ __('2. Paste the commands it prints on the NAS. In the /radius line, put the secret below in place of THE-SECRET-OF-THIS-NAS-IN-ISPGRID.') }}</x-ui.text>
+                            @else
+                                <x-ui.text>{{ __('2. Set up the tunnel on the NAS by hand with the keys, addresses and endpoint the script prints (its lines are RouterOS). The RADIUS commands for this NAS come after you save.') }}</x-ui.text>
+                            @endif
                             <x-ui.text>{{ __('3. Type the tunnel address the script gave the NAS, and save.') }}</x-ui.text>
+                            @if ($this->routers === 'l2tp' && ! $this->nasKind->asksRouterOsVersion())
+                                <x-ui.alert variant="warning">{{ __('ISPGrid gives no L2TP help for accel-ppp or VyOS: the tunnel is up to you. WireGuard is the easier path for these routers.') }}</x-ui.alert>
+                            @endif
                         </div>
                     @endif
 
-                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                    <div @class(['grid grid-cols-1 gap-5', 'sm:grid-cols-3' => $this->nasKind->asksRouterOsVersion(), 'sm:grid-cols-2' => ! $this->nasKind->asksRouterOsVersion()])>
                         <x-ui.input wire:model="nasname" :label="$this->usesTunnel ? __('Tunnel address of the NAS') : __('IP address of the NAS')" placeholder="{{ $this->usesTunnel ? '10.250.0.2' : '192.168.88.1' }}" required :description="$this->usesTunnel ? null : __('The address the NAS sends RADIUS from.')" />
                         <x-ui.input wire:model="secret" english :label="__('Secret')" required />
-                        <x-ui.input wire:model="routeros_version" :label="__('RouterOS version')" placeholder="7.19.4" required :description="__('As /system resource print shows it.')" />
+                        @if ($this->nasKind->asksRouterOsVersion())
+                            <x-ui.input wire:model="routeros_version" :label="__('RouterOS version')" placeholder="7.19.4" required :description="__('As /system resource print shows it.')" />
+                        @endif
                     </div>
+                    @unless ($this->nasKind->asksRouterOsVersion())
+                        <x-ui.switch
+                            wire:model.live="require_message_auth"
+                            :label="__('Require Message-Authenticator')"
+                            :description="__('FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting', ['setting' => $this->nasKind->messageAuthSetting()])"
+                        />
+                        @unless ($require_message_auth)
+                            <x-ui.alert variant="warning">{{ __('Without Message-Authenticator this NAS is open to the Blast-RADIUS security issue (CVE-2024-3596). Turn it off only while the NAS cannot send it.') }}</x-ui.alert>
+                        @endunless
+                    @endunless
                     <div class="flex flex-wrap justify-between gap-3">
                         <x-ui.button variant="ghost" wire:click="back">{{ __('Back') }}</x-ui.button>
                         <div class="flex flex-wrap gap-3">
@@ -115,10 +142,17 @@
                 </form>
             @else
                 <x-ui.alert variant="success">{{ __('NAS :name saved.', ['name' => $shortname]) }}</x-ui.alert>
-                <x-ui.text>{{ $this->usesTunnel
-                    ? __('Paste this on the NAS too, so PPPoE logins go to RADIUS (the /radius lines came from the tunnel script, with the secret :secret):', ['secret' => $secret])
-                    : __('Paste these commands on the NAS:') }}</x-ui.text>
-                <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->radiusCommands) }}</pre>
+                @if ($this->nasKind->asksRouterOsVersion())
+                    <x-ui.text>{{ $this->usesTunnel
+                        ? __('Paste this on the NAS too, so PPPoE logins go to RADIUS (the /radius lines came from the tunnel script, with the secret :secret):', ['secret' => $secret])
+                        : __('Paste these commands on the NAS:') }}</x-ui.text>
+                    <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->radiusCommands) }}</pre>
+                @elseif ($this->vyosRadiusCommands !== [])
+                    <x-ui.text>{{ __('Paste these commands on the NAS:') }}</x-ui.text>
+                    <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->vyosRadiusCommands) }}</pre>
+                @else
+                    <x-ui.text>{{ __('The complete /etc/accel-ppp.conf, RADIUS included, comes in the next step.') }}</x-ui.text>
+                @endif
                 <div class="flex flex-wrap justify-between gap-3">
                     <x-ui.button variant="ghost" wire:click="back">{{ __('Back') }}</x-ui.button>
                     <x-ui.button wire:click="skip">{{ __('Continue') }}</x-ui.button>
@@ -136,7 +170,7 @@
                     <x-ui.input wire:model.live.debounce.400ms="pool_name" english maxlength="64" :label="__('Pool name')" required />
                     <x-ui.input wire:model.live.debounce.400ms="pool_range" :label="__('IP addresses')" placeholder="10.10.0.0/22" required :description="__('A subnet like 10.10.0.0/22 or a range like 10.10.0.2-10.10.3.254.')" />
                 </div>
-                @if ($this->poolCommands !== [])
+                @if ($this->nasKind->asksRouterOsVersion() && $this->poolCommands !== [])
                     <x-ui.text>{{ __('If this pool does not exist on the NAS yet (the first command lists nothing), paste the second. Use the NAT line only if this NAS gives customers the internet; its internet port must be in the WAN interface list.') }}</x-ui.text>
                     <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->poolCommands) }}</pre>
                 @endif
@@ -151,18 +185,23 @@
                     <x-ui.input wire:model.live.debounce.400ms="gateway" :label="__('NAS address for PPPoE')" :placeholder="$this->localAddress ?? '10.255.255.1'"
                         :description="$this->localAddress ? __('Leave empty to use :address, which the pool leaves out for the NAS.', ['address' => $this->localAddress]) : __('One address the pool does not hand out. Never your upstream provider\'s gateway.')" />
                     <x-ui.input wire:model.live.debounce.400ms="pppoe_interface" english maxlength="64" :label="__('Customers\' port')" placeholder="bridge1" :description="__('The port, VLAN or bridge your customers are on, as the NAS names it.')" />
+                    @unless ($this->nasKind->asksRouterOsVersion())
+                        <x-ui.input wire:model.live.debounce.400ms="internet_interface" english maxlength="64" :label="__('Internet port')" placeholder="eth0" :description="__('The port the NAS reaches the internet through. Both ports must exist already: the config does not create them.')" />
+                    @endunless
                 </div>
-                @if ($this->pppoeCommands !== [])
-                    <x-ui.text>{{ __('Paste these on the NAS. Change the DNS servers if you use others.') }}</x-ui.text>
-                    <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->pppoeCommands) }}</pre>
-                    @if (count($this->pppoeCommands) === 1)
-                        <x-ui.text muted>{{ __('Type the customers\' port to see the PPPoE server command.') }}</x-ui.text>
+                @if ($this->nasKind->asksRouterOsVersion())
+                    @if ($this->pppoeCommands !== [])
+                        <x-ui.text>{{ __('Paste these on the NAS. Change the DNS servers if you use others.') }}</x-ui.text>
+                        <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->pppoeCommands) }}</pre>
+                        @if (count($this->pppoeCommands) === 1)
+                            <x-ui.text muted>{{ __('Type the customers\' port to see the PPPoE server command.') }}</x-ui.text>
+                        @endif
+                        <x-ui.alert variant="warning">{{ __('Then connect one test customer and check that these addresses can reach the internet.') }}</x-ui.alert>
+                    @elseif ($this->poolCommands !== [])
+                        <x-ui.text muted>{{ __('Type the NAS address for PPPoE to see the commands.') }}</x-ui.text>
+                    @else
+                        <x-ui.text muted>{{ __('Type the customers\' pool above to see the commands.') }}</x-ui.text>
                     @endif
-                    <x-ui.alert variant="warning">{{ __('Then connect one test customer and check that these addresses can reach the internet.') }}</x-ui.alert>
-                @elseif ($this->poolCommands !== [])
-                    <x-ui.text muted>{{ __('Type the NAS address for PPPoE to see the commands.') }}</x-ui.text>
-                @else
-                    <x-ui.text muted>{{ __('Type the customers\' pool above to see the commands.') }}</x-ui.text>
                 @endif
             </x-ui.card>
 
@@ -175,12 +214,22 @@
                     <x-ui.input wire:model.live.debounce.400ms="disabled_pool_name" english maxlength="64" :label="__('Pool name')" required />
                     <x-ui.input wire:model.live.debounce.400ms="disabled_range" :label="__('IP addresses')" placeholder="172.16.250.0/24" required />
                 </div>
-                @if ($this->disabledCommands !== [])
+                @if ($this->nasKind->asksRouterOsVersion() && $this->disabledCommands !== [])
                     <x-ui.text>{{ __('If this pool does not exist on the NAS yet, paste the pool line, then the rules that send these customers to the notice page on :ip:8088.', ['ip' => $this->radiusIp]) }}</x-ui.text>
                     <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->disabledCommands) }}</pre>
                     <x-ui.alert variant="warning">{{ __('These addresses must not reach the internet, so this pool gets no NAT rule of its own: from one of them, a web page on http:// should show the notice page and nothing else should open.') }}</x-ui.alert>
                 @endif
             </x-ui.card>
+
+            @unless ($this->nasKind->asksRouterOsVersion())
+                <x-ui.card class="grid grid-cols-1 gap-5">
+                    <div>
+                        <x-ui.heading>{{ __('NAS config') }}</x-ui.heading>
+                        <x-ui.text muted class="mt-1">{{ __('Built from the saved NAS and the fields above.') }}</x-ui.text>
+                    </div>
+                    @include('partials.router-config')
+                </x-ui.card>
+            @endunless
 
             <div class="flex flex-wrap justify-between gap-3">
                 <x-ui.button variant="ghost" wire:click="back">{{ __('Back') }}</x-ui.button>

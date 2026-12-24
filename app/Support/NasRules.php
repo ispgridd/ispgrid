@@ -14,9 +14,12 @@ use Illuminate\Validation\Rule;
 final class NasRules
 {
     /**
+     * The type is checked under $typeField, the property name of the page's type field (the setup page has no
+     * plain `type`).
+     *
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(?int $ignoreId = null): array
+    public static function rules(?int $ignoreId = null, string $typeField = 'type'): array
     {
         return [
             'shortname' => ['required', 'string', 'max:32', 'regex:/^[\x20-\x7E]+$/D',
@@ -28,10 +31,10 @@ final class NasRules
                 new NotUsedByTrashed(Nas::class, 'nasname', __('A deleted NAS uses this IP address. Restore it instead.'), $ignoreId),
             ],
             'secret' => ['required', 'string', 'min:8', 'max:60', 'regex:/^[A-Za-z0-9._~!@#%^*+=-]+$/D'],
-            'type' => ['required', Rule::enum(NasType::class)],
+            $typeField => ['required', Rule::enum(NasType::class)],
             'require_message_auth' => ['boolean'],
             // Left out for the types that have no RouterOS version; a request without a type is checked as MikroTik.
-            'routeros_version' => ['exclude_if:type,'.implode(',', NasType::withoutRouterOsVersion()), 'required', 'string', function (string $attribute, string $value, Closure $fail): void {
+            'routeros_version' => ['exclude_if:'.$typeField.','.implode(',', NasType::withoutRouterOsVersion()), 'required', 'string', function (string $attribute, string $value, Closure $fail): void {
                 if (RouterOsVersion::parse($value) === null) {
                     $fail(__('Enter the version as the NAS shows it, e.g. 7.23.7.'));
                 }
