@@ -2250,5 +2250,14 @@
     "internet port": "انٹرنیٹ پورٹ",
     "Save this as /etc/accel-ppp.conf on the NAS:": "اسے NAS پر /etc/accel-ppp.conf کے طور پر سیو کریں:",
     "Save this as /etc/nftables.d/ispgrid.nft:": "اسے /etc/nftables.d/ispgrid.nft کے طور پر سیو کریں:",
-    "Then run as root on the NAS:": "پھر NAS پر root کے طور پر چلائیں:"
+    "Then run as root on the NAS:": "پھر NAS پر root کے طور پر چلائیں:",
+    "Customers' IP addresses": "کسٹمرز کے IP ایڈریسز",
+    "Customers' pool name": "کسٹمرز کے پول کا نام",
+    "Disabled pool IP addresses": "بند کسٹمرز کے پول کے IP ایڈریسز",
+    "Paste these commands on the NAS, so PPPoE logins go to RADIUS:": "یہ کمانڈز NAS پر پیسٹ کریں، تاکہ PPPoE لاگ اِن RADIUS پر جائیں:",
+    "Set the disabled pool in the FreeRADIUS settings first.": "پہلے FreeRADIUS سیٹنگز میں بند کسٹمرز کا پول سیٹ کریں۔",
+    "Set up :name": ":name سیٹ کریں",
+    "The config this NAS needs for PPPoE customers. Nothing typed here is saved, and ISPGrid does not connect to the NAS.": "PPPoE کسٹمرز کے لیے اس NAS کو جو کنفیگ چاہیے۔ یہاں لکھا کچھ بھی سیو نہیں ہوتا، اور ISPGrid NAS سے کنیکٹ نہیں کرتا۔",
+    "The pool :name, from the FreeRADIUS settings.": "پول :name، FreeRADIUS سیٹنگز سے۔",
+    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "اس سرور تک ٹنل NAS پر خود سیٹ کی جاتی ہے، ان کیز، ایڈریسز اور اینڈپوائنٹ سے جو پیئر اسکرپٹ پرنٹ کرتا ہے۔"
 }

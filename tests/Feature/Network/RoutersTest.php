@@ -1,8 +1,14 @@
 <?php
 
+use App\Enums\Permission;
 use App\Models\Account;
+use App\Models\AppSetting;
 use App\Models\Nas;
+use App\Models\Pool;
+use App\Models\RadiusSetting;
 use App\Models\User;
+use App\Support\Setup\FirstRunSetup;
+use Database\Seeders\RadiusSettingSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Livewire\Features\SupportTesting\Testable;
@@ -248,4 +254,63 @@ it('fills in a generated secret', function () {
 
 it('links the Network menu to the routers', function () {
     $this->get(route('dashboard'))->assertSee(route('routers.index'));
+});
+
+it('shows a Setup button only on live accel-ppp and VyOS routers', function () {
+    $mikrotik = Nas::factory()->create();
+    $vyos = Nas::factory()->vyos()->create();
+    $deleted = Nas::factory()->accelPpp()->create();
+    $deleted->delete();
+
+    Livewire::test('pages::network.routers')
+        ->assertSeeHtml('wire:click="openSetup('.$vyos->id.')"')
+        ->assertDontSeeHtml('wire:click="openSetup('.$mikrotik->id.')"')
+        ->assertDontSeeHtml('wire:click="openSetup('.$deleted->id.')"');
+});
+
+it('prints the accel-ppp config for the router with the pool names filled in', function () {
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '10.0.0.10');
+    $pool = Pool::factory()->create(['name' => 'pppoe_pool']);
+    AppSetting::put('default_pool_ppp', (string) $pool->id);
+    $this->seed(RadiusSettingSeeder::class);
+    RadiusSetting::current()->update(['disabled_users_pool' => 'disabled_pool']);
+    $router = Nas::factory()->accelPpp()->create(['shortname' => 'accel-1', 'nasname' => '10.0.0.2', 'secret' => 'Secret12345']);
+
+    Livewire::test('pages::network.routers')->call('openSetup', $router->id)
+        ->assertSet('pool_name', 'pppoe_pool')->assertSet('disabled_pool_name', 'disabled_pool')
+        ->set('pool_range', '10.10.0.0/22')->set('disabled_range', '172.16.250.0/24')
+        ->set('pppoe_interface', 'ens19')->set('internet_interface', 'ens18')
+        ->assertSee('dae-server=10.0.0.2:3799,Secret12345')
+        ->assertSee('10.10.0.2-255,name=pppoe_pool');
+
+    expect(Pool::query()->count())->toBe(1);
+    Process::assertNothingRan();
+});
+
+it('prints the VyOS RADIUS and PPPoE commands for a VyOS router', function () {
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '10.0.0.10');
+    $this->seed(RadiusSettingSeeder::class);
+    RadiusSetting::current()->update(['disabled_users_pool' => 'disabled_pool']);
+    $router = Nas::factory()->vyos()->create(['shortname' => 'vyos-1', 'nasname' => '10.0.0.3', 'secret' => 'Secret12345']);
+
+    Livewire::test('pages::network.routers')->call('openSetup', $router->id)
+        ->assertSet('pool_name', 'pppoe_pool')
+        ->assertSee('set service pppoe-server authentication radius server 10.0.0.10 key')
+        ->set('pool_range', '10.10.0.0/22')->set('disabled_range', '172.16.250.0/24')
+        ->set('pppoe_interface', 'eth1.103')->set('internet_interface', 'eth0')
+        ->assertSee("set service pppoe-server session-control 'disable'")
+        ->assertDontSee('/etc/accel-ppp.conf');
+
+    Process::assertNothingRan();
+});
+
+it('keeps the Setup dialog from staff who may not edit routers', function () {
+    $router = Nas::factory()->vyos()->create();
+    $this->actingAs(staffHolding(Permission::ViewNetwork));
+
+    Livewire::test('pages::network.routers')->call('openSetup', $router->id)->assertForbidden();
+});
+
+it('has no Setup dialog for MikroTik routers', function () {
+    Livewire::test('pages::network.routers')->call('openSetup', Nas::factory()->create()->id)->assertNotFound();
 });

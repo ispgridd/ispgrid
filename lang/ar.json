@@ -2250,5 +2250,14 @@
     "internet port": "منفذ الإنترنت",
     "Save this as /etc/accel-ppp.conf on the NAS:": "احفظ هذا باسم /etc/accel-ppp.conf على الـ NAS:",
     "Save this as /etc/nftables.d/ispgrid.nft:": "احفظ هذا باسم /etc/nftables.d/ispgrid.nft:",
-    "Then run as root on the NAS:": "ثم شغّل على الـ NAS بصلاحية root:"
+    "Then run as root on the NAS:": "ثم شغّل على الـ NAS بصلاحية root:",
+    "Customers' IP addresses": "عناوين IP للمشتركين",
+    "Customers' pool name": "اسم مجمع المشتركين",
+    "Disabled pool IP addresses": "عناوين IP لمجمع المعطّلين",
+    "Paste these commands on the NAS, so PPPoE logins go to RADIUS:": "الصق هذه الأوامر على الـ NAS، لتذهب تسجيلات دخول PPPoE إلى RADIUS:",
+    "Set the disabled pool in the FreeRADIUS settings first.": "اضبط مجمع المعطّلين في إعدادات FreeRADIUS أولًا.",
+    "Set up :name": "إعداد :name",
+    "The config this NAS needs for PPPoE customers. Nothing typed here is saved, and ISPGrid does not connect to the NAS.": "الإعدادات التي يحتاجها هذا الـ NAS لمشتركي PPPoE. لا يُحفظ شيء مما تكتبه هنا، ولا يتصل ISPGrid بالـ NAS.",
+    "The pool :name, from the FreeRADIUS settings.": "المجمع :name، من إعدادات FreeRADIUS.",
+    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "يُضبط النفق إلى هذا الخادم على الـ NAS يدويًا، بالمفاتيح والعناوين ونقطة الاتصال التي يطبعها سكربت النظير."
 }

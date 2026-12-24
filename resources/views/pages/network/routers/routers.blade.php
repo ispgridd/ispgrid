@@ -57,6 +57,9 @@
                         @endcan
                     @else
                         @can('update', $row['model'])
+                            @if ($row['setup'])
+                                <x-ui.button size="sm" variant="ghost" wire:click="openSetup({{ $row['id'] }})">{{ __('Setup') }}</x-ui.button>
+                            @endif
                             <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $row['id'] }})">{{ __('Edit') }}</x-ui.button>
                         @endcan
                         @can('delete', $row['model'])
@@ -130,5 +133,42 @@
                 <x-ui.button type="submit">{{ __('Save NAS') }}</x-ui.button>
             </div>
         </form>
+    </x-ui.modal>
+
+    <x-ui.modal name="router-setup" width="wide">
+        <x-slot:header>
+            <x-ui.heading size="lg">{{ __('Set up :name', ['name' => $this->setupName]) }}</x-ui.heading>
+            <x-ui.text muted class="mt-1">{{ __('The config this NAS needs for PPPoE customers. Nothing typed here is saved, and ISPGrid does not connect to the NAS.') }}</x-ui.text>
+        </x-slot:header>
+
+        <div class="grid grid-cols-1 gap-5">
+            @if ($this->usesTunnel)
+                <x-ui.alert variant="info">{{ __('The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.') }}</x-ui.alert>
+            @endif
+
+            @if ($this->vyosRadiusCommands !== [])
+                <x-ui.text>{{ __('Paste these commands on the NAS, so PPPoE logins go to RADIUS:') }}</x-ui.text>
+                <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->vyosRadiusCommands) }}</pre>
+            @endif
+
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <x-ui.input wire:model.live.debounce.400ms="pool_name" english maxlength="64" :label="__('Customers\' pool name')" required />
+                <x-ui.input wire:model.live.debounce.400ms="pool_range" :label="__('Customers\' IP addresses')" placeholder="10.10.0.0/22" :description="__('A subnet like 10.10.0.0/22 or a range like 10.10.0.2-10.10.3.254.')" />
+                <x-ui.input wire:model.live.debounce.400ms="disabled_range" :label="__('Disabled pool IP addresses')" placeholder="172.16.250.0/24"
+                    :description="$disabled_pool_name !== '' ? __('The pool :name, from the FreeRADIUS settings.', ['name' => $disabled_pool_name]) : __('Set the disabled pool in the FreeRADIUS settings first.')" />
+                <x-ui.input wire:model.live.debounce.400ms="gateway" :label="__('NAS address for PPPoE')" :placeholder="$this->localAddress ?? '10.255.255.1'"
+                    :description="$this->localAddress ? __('Leave empty to use :address, which the pool leaves out for the NAS.', ['address' => $this->localAddress]) : __('One address the pool does not hand out. Never your upstream provider\'s gateway.')" />
+                <x-ui.input wire:model.live.debounce.400ms="pppoe_interface" english maxlength="64" :label="__('Customers\' port')" placeholder="eth1" :description="__('The port, VLAN or bridge your customers are on, as the NAS names it.')" />
+                <x-ui.input wire:model.live.debounce.400ms="internet_interface" english maxlength="64" :label="__('Internet port')" placeholder="eth0" :description="__('The port the NAS reaches the internet through. Both ports must exist already: the config does not create them.')" />
+            </div>
+
+            @include('partials.router-config')
+        </div>
+
+        <x-slot:footer>
+            <div class="flex justify-end">
+                <x-ui.button variant="secondary" x-on:click="open = false">{{ __('Close') }}</x-ui.button>
+            </div>
+        </x-slot:footer>
     </x-ui.modal>
 </section>

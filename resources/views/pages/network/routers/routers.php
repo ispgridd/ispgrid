@@ -3,16 +3,21 @@
 use App\Actions\Radius\ReplaceRadiusValue;
 use App\Enums\NasType;
 use App\Livewire\Concerns\AuthorizesEveryRequest;
+use App\Livewire\Concerns\BuildsRouterSetup;
 use App\Livewire\Concerns\RestartsFreeRadius;
 use App\Livewire\Concerns\ShowsToasts;
 use App\Models\AppSetting;
 use App\Models\Nas;
+use App\Models\Pool;
+use App\Models\RadiusSetting;
 use App\Support\IpAddress;
 use App\Support\NasRules;
 use App\Support\RouterOsVersion;
+use App\Support\Setup\FirstRunSetup;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -20,7 +25,7 @@ use Livewire\Component;
 
 new #[Title('NAS')] class extends Component
 {
-    use AuthorizesEveryRequest, RestartsFreeRadius, ShowsToasts;
+    use AuthorizesEveryRequest, BuildsRouterSetup, RestartsFreeRadius, ShowsToasts;
 
     public ?int $editingId = null;
 
@@ -37,6 +42,9 @@ new #[Title('NAS')] class extends Component
     public bool $require_message_auth = true;
 
     public string $description = '';
+
+    /** The accel-ppp or VyOS router the Setup dialog prints config for. Nothing typed in that dialog is saved. */
+    public ?int $setupId = null;
 
     public function mount(): void
     {
@@ -82,7 +90,7 @@ new #[Title('NAS')] class extends Component
     }
 
     /**
-     * @return list<array{model: Nas, id: int, name: string, address: string, type: string, warning: ?string, customers: int, heard: ?string, silent: bool, dropping: bool, dropping_notice: string, down: ?string, trashed: bool}>
+     * @return list<array{model: Nas, id: int, name: string, address: string, type: string, warning: ?string, customers: int, heard: ?string, silent: bool, dropping: bool, dropping_notice: string, down: ?string, trashed: bool, setup: bool}>
      */
     #[Computed]
     public function rows(): array
@@ -109,6 +117,7 @@ new #[Title('NAS')] class extends Component
                 'down' => $router->trashed() || $router->down_since === null ? null
                     : __('Down since :time', ['time' => $router->down_since->format(AppSetting::valueOf('date_format', 'd/m/Y').' H:i')]),
                 'trashed' => $router->trashed(),
+                'setup' => ! $router->trashed() && $router->kind() !== NasType::Mikrotik,
             ];
         })->all();
     }
@@ -163,6 +172,36 @@ new #[Title('NAS')] class extends Component
         $this->require_message_auth = (bool) $router->require_message_auth;
         $this->description = (string) $router->description;
         $this->dispatch('modal-open', name: 'router-form');
+    }
+
+    /**
+     * Opens the Setup dialog of an accel-ppp or VyOS router with the pool names ISPGrid already knows: the default
+     * PPPoE pool and the disabled pool from the FreeRADIUS settings.
+     */
+    public function openSetup(int $routerId): void
+    {
+        $router = Nas::query()->find($routerId);
+        abort_if($router === null || $router->kind() === NasType::Mikrotik, 404);
+        $this->authorize('update', $router);
+
+        $this->reset('pool_range', 'disabled_range', 'gateway', 'pppoe_interface', 'internet_interface');
+        $this->resetErrorBag();
+        $this->pool_name = Pool::query()->find(AppSetting::valueOf('default_pool_ppp'))?->name ?? 'pppoe_pool';
+        $this->disabled_pool_name = (string) RadiusSetting::query()->find(1)?->disabled_users_pool;
+        $this->setupId = $router->id;
+        $this->dispatch('modal-open', name: 'router-setup');
+    }
+
+    #[Computed]
+    public function setupName(): ?string
+    {
+        return $this->setupRouter()?->shortname;
+    }
+
+    #[Computed]
+    public function usesTunnel(): bool
+    {
+        return in_array(FirstRunSetup::routers(), ['wireguard', 'l2tp'], true);
     }
 
     public function generateSecret(): void
@@ -267,5 +306,16 @@ new #[Title('NAS')] class extends Component
     {
         $this->reset('editingId', 'shortname', 'nasname', 'secret', 'type', 'routeros_version', 'require_message_auth', 'description');
         $this->resetErrorBag();
+    }
+
+    /**
+     * The live router the Setup dialog is for, only while this user may edit it: the config holds its secret, and the
+     * dialog renders again on every keystroke.
+     */
+    protected function setupRouter(): ?Nas
+    {
+        $router = $this->setupId === null ? null : Nas::query()->find($this->setupId);
+
+        return $router !== null && Gate::allows('update', $router) ? $router : null;
     }
 };

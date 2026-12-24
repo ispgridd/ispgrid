@@ -2250,5 +2250,14 @@
     "internet port": "port internet",
     "Save this as /etc/accel-ppp.conf on the NAS:": "Simpan ini sebagai /etc/accel-ppp.conf di NAS:",
     "Save this as /etc/nftables.d/ispgrid.nft:": "Simpan ini sebagai /etc/nftables.d/ispgrid.nft:",
-    "Then run as root on the NAS:": "Lalu jalankan sebagai root di NAS:"
+    "Then run as root on the NAS:": "Lalu jalankan sebagai root di NAS:",
+    "Customers' IP addresses": "Alamat IP pelanggan",
+    "Customers' pool name": "Nama pool pelanggan",
+    "Disabled pool IP addresses": "Alamat IP pool nonaktif",
+    "Paste these commands on the NAS, so PPPoE logins go to RADIUS:": "Tempel perintah ini di NAS, agar login PPPoE masuk ke RADIUS:",
+    "Set the disabled pool in the FreeRADIUS settings first.": "Atur pool nonaktif di pengaturan FreeRADIUS dulu.",
+    "Set up :name": "Siapkan :name",
+    "The config this NAS needs for PPPoE customers. Nothing typed here is saved, and ISPGrid does not connect to the NAS.": "Konfigurasi yang dibutuhkan NAS ini untuk pelanggan PPPoE. Tidak ada yang diketik di sini yang disimpan, dan ISPGrid tidak tersambung ke NAS.",
+    "The pool :name, from the FreeRADIUS settings.": "Pool :name, dari pengaturan FreeRADIUS.",
+    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "Tunnel ke server ini disiapkan di NAS secara manual, dengan kunci, alamat dan endpoint yang dicetak skrip peer."
 }

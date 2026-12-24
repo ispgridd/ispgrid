@@ -2250,5 +2250,14 @@
     "internet port": "porta de internet",
     "Save this as /etc/accel-ppp.conf on the NAS:": "Salve isto como /etc/accel-ppp.conf no NAS:",
     "Save this as /etc/nftables.d/ispgrid.nft:": "Salve isto como /etc/nftables.d/ispgrid.nft:",
-    "Then run as root on the NAS:": "Depois rode como root no NAS:"
+    "Then run as root on the NAS:": "Depois rode como root no NAS:",
+    "Customers' IP addresses": "Endereços IP dos clientes",
+    "Customers' pool name": "Nome do pool dos clientes",
+    "Disabled pool IP addresses": "Endereços IP do pool de desativados",
+    "Paste these commands on the NAS, so PPPoE logins go to RADIUS:": "Cole estes comandos no NAS, para os logins PPPoE irem ao RADIUS:",
+    "Set the disabled pool in the FreeRADIUS settings first.": "Defina o pool de desativados nas configurações do FreeRADIUS primeiro.",
+    "Set up :name": "Configurar :name",
+    "The config this NAS needs for PPPoE customers. Nothing typed here is saved, and ISPGrid does not connect to the NAS.": "A configuração que este NAS precisa para clientes PPPoE. Nada digitado aqui é salvo, e o ISPGrid não se conecta ao NAS.",
+    "The pool :name, from the FreeRADIUS settings.": "O pool :name, das configurações do FreeRADIUS.",
+    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "O túnel até este servidor é configurado no NAS à mão, com as chaves, endereços e endpoint que o script de peer mostra."
 }
