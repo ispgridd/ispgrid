@@ -6,11 +6,11 @@ use App\Support\Setup\AccelPppConfig;
 use App\Support\Setup\RouterCommands;
 use App\Support\Setup\RouterSetup;
 
-function accelSetup(array $router = [], bool $sameLan = false): RouterSetup
+function accelSetup(array $router = []): RouterSetup
 {
     return new RouterSetup(
         router: Nas::factory()->accelPpp()->make(['shortname' => 'accel-1', 'nasname' => '10.0.0.2', 'secret' => 'Secret12345'] + $router),
-        radiusIp: '10.0.0.10', sameLan: $sameLan,
+        radiusIp: '10.0.0.10',
         poolName: 'pppoe_pool', pool: Ipv4Block::parse('10.10.0.0/22'),
         disabledPoolName: 'disabled_pool', disabled: Ipv4Block::parse('172.16.250.0/24'),
         gateway: '10.10.0.1', pppoeInterface: 'ens19.101', internetInterface: 'ens18',
@@ -51,7 +51,7 @@ it('lists both pools by name, one line per run', function () {
         ->toContain("gw-ip-address=10.10.0.1\nattr=Framed-Pool\n10.10.0.2-255,name=pppoe_pool\n10.10.1.0-255,name=pppoe_pool\n10.10.2.0-255,name=pppoe_pool\n10.10.3.0-254,name=pppoe_pool\n172.16.250.2-254,name=disabled_pool\n");
 });
 
-it('gives customers NAT and MSS clamping, and disabled customers only the notice page and DNS', function () {
+it('gives customers NAT and MSS clamping, and disabled customers only the notice page and DNS, with its replies on every install', function () {
     $rules = AccelPppConfig::nftables(accelSetup());
 
     expect($rules)
@@ -60,6 +60,5 @@ it('gives customers NAT and MSS clamping, and disabled customers only the notice
         ->toContain('ip saddr 172.16.250.0/24 tcp dport 80 dnat to 10.0.0.10:8088')
         ->toContain('ip saddr 172.16.250.0/24 udp dport 53 oifname "ens18" masquerade')
         ->toContain('tcp flags syn tcp option maxseg size set rt mtu')
-        ->not->toContain('ip daddr 10.0.0.10 tcp dport 8088 masquerade')
-        ->and(AccelPppConfig::nftables(accelSetup(sameLan: true)))->toContain('ip daddr 10.0.0.10 tcp dport 8088 masquerade');
+        ->toContain('ip daddr 10.0.0.10 tcp dport 8088 masquerade');
 });

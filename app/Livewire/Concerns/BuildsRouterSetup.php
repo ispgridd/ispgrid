@@ -105,7 +105,6 @@ trait BuildsRouterSetup
         return new RouterSetup(
             router: $router,
             radiusIp: $this->radiusIp,
-            sameLan: FirstRunSetup::routers() === 'lan',
             poolName: trim($this->pool_name),
             pool: $this->poolBlock,
             disabledPoolName: trim($this->disabled_pool_name),

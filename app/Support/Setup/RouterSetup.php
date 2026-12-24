@@ -14,7 +14,6 @@ final readonly class RouterSetup
     public function __construct(
         public Nas $router,
         public string $radiusIp,
-        public bool $sameLan,
         public string $poolName,
         public Ipv4Block $pool,
         public string $disabledPoolName,

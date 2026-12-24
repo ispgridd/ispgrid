@@ -9,7 +9,7 @@ function vyosSetup(string $internetInterface = 'eth0'): RouterSetup
 {
     return new RouterSetup(
         router: Nas::factory()->vyos()->make(['shortname' => 'vyos-1', 'nasname' => '10.0.0.3', 'secret' => 'Secret12345']),
-        radiusIp: '10.0.0.10', sameLan: false,
+        radiusIp: '10.0.0.10',
         poolName: 'pppoe_pool', pool: Ipv4Block::parse('10.10.0.0/22'),
         disabledPoolName: 'disabled_pool', disabled: Ipv4Block::parse('172.16.250.0/24'),
         gateway: '10.10.0.1', pppoeInterface: 'eth1.103', internetInterface: $internetInterface,
@@ -54,7 +54,9 @@ it('sets up PPPoE with both pools, DNS, one session rule and NAT', function () {
         "set nat source rule 100 outbound-interface name 'eth0'",
         "set nat destination rule 100 translation port '8088'",
         "set interfaces ethernet eth0 ip adjust-mss '1452'",
-    )->not->toContain("set nat source rule 102 translation address 'masquerade'");
+        "set nat source rule 102 destination address '10.0.0.10'",
+        "set nat source rule 102 translation address 'masquerade'",
+    );
 });
 
 it('quotes values so a quote in a name cannot end them', function () {

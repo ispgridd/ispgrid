@@ -95,8 +95,10 @@ final class AccelPppConfig
 
     /**
      * /etc/nftables.d/ispgrid.nft: NAT for customers out of the internet interface, MSS clamping on the PPPoE links,
-     * and for disabled customers only the notice page and DNS (as RouterCommands::disabledCustomers). The first two
-     * lines let the file be loaded again without duplicating rules.
+     * and for disabled customers only the notice page and DNS (as RouterCommands::disabledCustomers). The notice
+     * page's requests leave with the NAS's own address on every install: a WireGuard tunnel drops any other source,
+     * and a server on the LAN would answer past the NAS. The first two lines let the file be loaded again without
+     * duplicating rules.
      */
     public static function nftables(RouterSetup $setup): string
     {
@@ -115,7 +117,7 @@ final class AccelPppConfig
             '        type nat hook postrouting priority srcnat; policy accept;',
             "        ip saddr {$setup->pool} oifname \"{$wan}\" masquerade",
             "        ip saddr {$setup->disabled} udp dport 53 oifname \"{$wan}\" masquerade",
-            ...($setup->sameLan ? ["        ip daddr {$setup->radiusIp} tcp dport 8088 masquerade"] : []),
+            "        ip daddr {$setup->radiusIp} tcp dport 8088 masquerade",
             '    }',
             '    chain forward {',
             '        type filter hook forward priority mangle; policy accept;',
