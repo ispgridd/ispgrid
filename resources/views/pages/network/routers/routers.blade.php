@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
             <x-ui.heading level="1" size="xl">{{ __('NAS') }}</x-ui.heading>
-            <x-ui.text muted class="mt-1">{{ __('The MikroTik routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.') }}</x-ui.text>
+            <x-ui.text muted class="mt-1">{{ __('The routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.') }}</x-ui.text>
         </div>
 
         @can('create', \App\Models\Nas::class)
@@ -14,7 +14,7 @@
         <x-slot:head>
             <x-ui.th>{{ __('Name') }}</x-ui.th>
             <x-ui.th>{{ __('IP address') }}</x-ui.th>
-            <x-ui.th>{{ __('RouterOS') }}</x-ui.th>
+            <x-ui.th>{{ __('Type') }}</x-ui.th>
             <x-ui.th>{{ __('Customers') }}</x-ui.th>
             <x-ui.th>{{ __('Last request') }}</x-ui.th>
             <x-ui.th><span class="sr-only">{{ __('Actions') }}</span></x-ui.th>
@@ -30,7 +30,7 @@
                 </x-ui.td>
                 <x-ui.td class="tabular-nums">{{ $row['address'] }}</x-ui.td>
                 <x-ui.td>
-                    {{ $row['version'] ?? __('Unknown') }}
+                    {{ $row['type'] }}
                     @if ($row['warning'])
                         <x-ui.badge color="red" class="ms-2">{{ __('Blast-RADIUS') }}</x-ui.badge>
                         <x-ui.text muted class="mt-1 max-w-sm text-xs">{{ $row['warning'] }}</x-ui.text>
@@ -47,7 +47,7 @@
                         <x-ui.badge color="red" class="mt-1">{{ $row['down'] }}</x-ui.badge>
                     @endif
                     @if ($row['dropping'])
-                        <x-ui.badge color="red" class="mt-1">{{ __('Requests are being dropped: no Message-Authenticator. Check the RouterOS version.') }}</x-ui.badge>
+                        <x-ui.badge color="red" class="mt-1">{{ $row['dropping_notice'] }}</x-ui.badge>
                     @endif
                 </x-ui.td>
                 <x-ui.td class="text-end whitespace-nowrap">
@@ -83,22 +83,42 @@
         <form wire:submit="save" class="grid grid-cols-1 gap-5">
             <x-ui.heading size="lg">{{ $editingId ? __('Edit NAS') : __('Add NAS') }}</x-ui.heading>
 
+            <x-ui.select
+                wire:model.live="type"
+                :label="__('Type')"
+                :options="$this->types"
+                :description="$this->formType->asksRouterOsVersion() ? null : __('PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.', ['type' => $this->formType->label(), 'version' => $this->formType->testedVersion()])"
+                required
+            />
+
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <x-ui.input wire:model="shortname" english :label="__('Name')" maxlength="32" required autocomplete="off" />
                 <x-ui.input wire:model="nasname" english :label="__('IP address')" :description="__('The address the NAS sends RADIUS from.')" required autocomplete="off" />
             </div>
 
             <div class="grid grid-cols-1 gap-2">
-                <x-ui.input wire:model="secret" english type="password" viewable :label="__('Secret')" :description="__('The same secret as in /radius on the NAS, 8 to 60 characters.')" maxlength="60" required autocomplete="off" />
+                <x-ui.input wire:model="secret" english type="password" viewable :label="__('Secret')" :description="__('The same secret as on the NAS for this RADIUS server, 8 to 60 characters.')" maxlength="60" required autocomplete="off" />
                 <div>
                     <x-ui.button size="sm" variant="secondary" icon="key" wire:click="generateSecret">{{ __('Generate a secret') }}</x-ui.button>
                 </div>
             </div>
 
-            <x-ui.input wire:model.live.blur="routeros_version" :label="__('RouterOS version')" :description="__('As shown in System > Resources on the NAS, e.g. 7.23.7.')" required autocomplete="off" />
+            @if ($this->formType->asksRouterOsVersion())
+                <x-ui.input wire:model.live.blur="routeros_version" :label="__('RouterOS version')" :description="__('As shown in System > Resources on the NAS, e.g. 7.23.7.')" required autocomplete="off" />
 
-            @if ($this->versionWarning)
-                <x-ui.alert variant="warning">{{ $this->versionWarning }}</x-ui.alert>
+                @if ($this->versionWarning)
+                    <x-ui.alert variant="warning">{{ $this->versionWarning }}</x-ui.alert>
+                @endif
+            @else
+                <x-ui.switch
+                    wire:model.live="require_message_auth"
+                    :label="__('Require Message-Authenticator')"
+                    :description="__('FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting', ['setting' => $this->formType->messageAuthSetting()])"
+                />
+
+                @unless ($require_message_auth)
+                    <x-ui.alert variant="warning">{{ __('Without Message-Authenticator this NAS is open to the Blast-RADIUS security issue (CVE-2024-3596). Turn it off only while the NAS cannot send it.') }}</x-ui.alert>
+                @endunless
             @endif
 
             <x-ui.textarea wire:model="description" :label="__('Description')" rows="2" maxlength="200" />

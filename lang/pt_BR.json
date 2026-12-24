@@ -612,14 +612,12 @@
     "The last disconnect failed (:when): :reason. The customer may still be online with the old settings.": "A última desconexão falhou (:when): :reason. O cliente pode ainda estar online com as configurações antigas.",
     "The last login was refused: device :mac is bound to :username.": "O último login foi recusado: o dispositivo :mac está vinculado a :username.",
     "The login name: letters, digits, ., -, _ and @. It cannot change after saving.": "O nome de login: letras, dígitos, ., -, _ e @. Não pode mudar depois de salvo.",
-    "The MikroTik routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "Os roteadores MikroTik (NAS) que enviam requisições RADIUS. O FreeRADIUS lê esta lista ao iniciar, então adicionar ou excluir um NAS, ou mudar o endereço IP ou o segredo dele, reinicia o FreeRADIUS.",
     "The minimum speed must not be above the normal speed.": "A velocidade mínima não pode ser maior que a velocidade normal.",
     "the NAS :name": "o NAS :name",
     "The network of a range cannot change.": "A rede de uma faixa não pode mudar.",
     "The panel default is set in App settings.": "O padrão do painel é definido nas Configurações do app.",
     "the plan :name": "o plano :name",
     "The plan price. Change it for a discount or a part payment.": "O preço do plano. Mude para um desconto ou um pagamento parcial.",
-    "The same secret as in /radius on the NAS, 8 to 60 characters.": "O mesmo segredo de /radius no NAS, de 8 a 60 caracteres.",
     "The slot ends when this hour starts: 22:00 to 06:00 runs until 05:59. The same hour in both means the whole day.": "O horário termina quando esta hora começa: 22:00 a 06:00 vai até 05:59. A mesma hora nos dois quer dizer o dia todo.",
     "The threshold must not be above the normal speed.": "O limite não pode ser maior que a velocidade normal.",
     "They are disconnected so the change applies now.": "Ele foi desconectado para que a mudança valha agora.",
@@ -2229,5 +2227,12 @@
     "{0} no new customer|{1} 1 new customer|[2,*] :count new customers": "{0} nenhum cliente novo|{1} 1 cliente novo|[2,*] :count clientes novos",
     "{0} no renewal|{1} 1 renewal|[2,*] :count renewals": "{0} nenhuma renovação|{1} 1 renovação|[2,*] :count renovações",
     "{1} 1 recharge|[2,*] :count recharges": "{1} 1 recarga|[2,*] :count recargas",
-    "{1} 1 try|[2,*] :count tries": "{1} 1 tentativa|[2,*] :count tentativas"
+    "{1} 1 try|[2,*] :count tries": "{1} 1 tentativa|[2,*] :count tentativas",
+    "The routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "Os roteadores (NAS) que enviam requisições RADIUS. O FreeRADIUS lê esta lista ao iniciar, então adicionar ou excluir um NAS, ou mudar o endereço IP ou o segredo dele, reinicia o FreeRADIUS.",
+    "The same secret as on the NAS for this RADIUS server, 8 to 60 characters.": "O mesmo segredo configurado no NAS para este servidor RADIUS, de 8 a 60 caracteres.",
+    "Requests are being dropped: no Message-Authenticator. Add this on the NAS: :setting": "As requisições estão sendo descartadas: sem Message-Authenticator. Adicione isto no NAS: :setting",
+    "PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.": "Somente PPPoE. Hotspot e IPoE precisam de um NAS MikroTik. Testado com :type :version.",
+    "Require Message-Authenticator": "Exigir Message-Authenticator",
+    "FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting": "O FreeRADIUS descarta as requisições deste NAS que não o tiverem. O NAS o envia com: :setting",
+    "Without Message-Authenticator this NAS is open to the Blast-RADIUS security issue (CVE-2024-3596). Turn it off only while the NAS cannot send it.": "Sem Message-Authenticator este NAS fica exposto à falha de segurança Blast-RADIUS (CVE-2024-3596). Desligue apenas enquanto o NAS não puder enviá-lo."
 }

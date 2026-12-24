@@ -34,4 +34,20 @@ class NasFactory extends Factory
     {
         return $this->state(['routeros_version' => '6.49.17', 'require_message_auth' => false]);
     }
+
+    /**
+     * An accel-ppp router: no RouterOS version, Message-Authenticator required.
+     */
+    public function accelPpp(): static
+    {
+        return $this->state(['type' => 'accel-ppp', 'routeros_version' => null, 'require_message_auth' => true]);
+    }
+
+    /**
+     * A VyOS router: no RouterOS version, Message-Authenticator required.
+     */
+    public function vyos(): static
+    {
+        return $this->state(['type' => 'vyos', 'routeros_version' => null, 'require_message_auth' => true]);
+    }
 }

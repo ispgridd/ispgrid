@@ -190,6 +190,55 @@ it('does not count dropped requests as heard and says they are being dropped', f
         ->assertDontSee('2 minutes ago');
 });
 
+it('adds an accel-ppp router without a RouterOS version, Message-Authenticator from the switch', function () {
+    addRouter(['type' => 'accel-ppp', 'routeros_version' => '', 'require_message_auth' => true])->assertHasNoErrors();
+
+    $router = Nas::query()->sole();
+    expect($router->type)->toBe('accel-ppp')
+        ->and($router->routeros_version)->toBeNull()
+        ->and($router->require_message_auth)->toBeTrue();
+    Process::assertRan(RESTART);
+});
+
+it('leaves Message-Authenticator off for a VyOS router when the switch is off', function () {
+    addRouter(['type' => 'vyos', 'require_message_auth' => false])->assertHasNoErrors();
+
+    expect(Nas::query()->sole()->require_message_auth)->toBeFalse();
+});
+
+it('still asks a MikroTik router for its RouterOS version, and refuses unknown types', function () {
+    addRouter(['routeros_version' => ''])->assertHasErrors(['routeros_version']);
+    addRouter(['type' => 'cisco'])->assertHasErrors(['type']);
+});
+
+it("changes a router's type without restarting FreeRADIUS", function () {
+    $router = Nas::factory()->create(['secret' => 'Secret12345']);
+
+    Livewire::test('pages::network.routers')->call('edit', $router->id)
+        ->set('type', 'vyos')->set('require_message_auth', true)->call('save')->assertHasNoErrors();
+    expect($router->fresh())->type->toBe('vyos')->routeros_version->toBeNull();
+
+    Livewire::test('pages::network.routers')->call('edit', $router->id)
+        ->set('type', 'mikrotik')->set('routeros_version', '')->call('save')->assertHasErrors(['routeros_version']);
+    Process::assertNotRan(RESTART);
+});
+
+it("shows each router's type and its own fix for dropped requests", function () {
+    Nas::factory()->create(['shortname' => 'mt', 'routeros_version' => '7.23.7']);
+    Nas::factory()->vyos()->create(['shortname' => 'vy', 'nasname' => '10.0.0.3', 'updated_at' => now()->subHour()]);
+    DB::table('radpostauth')->insert([
+        'username' => 'alice', 'reply' => '0', 'nasipaddress' => '10.0.0.3', 'authdate' => now()->subMinutes(2),
+        'reply_msg' => 'Dropped: no Message-Authenticator (this router must send it)',
+    ]);
+
+    Livewire::test('pages::network.routers')
+        ->assertSee('MikroTik 7.23.7')
+        ->assertSee('VyOS')
+        ->assertSee('Add this on the NAS: set service pppoe-server authentication radius message-authenticator include-access-request')
+        ->assertDontSee('Check the RouterOS version.')
+        ->assertDontSee('The MikroTik routers (NAS)');
+});
+
 it('fills in a generated secret', function () {
     Livewire::test('pages::network.routers')
         ->call('create')

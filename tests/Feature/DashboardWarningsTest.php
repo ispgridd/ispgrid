@@ -41,6 +41,15 @@ it('warns about each router too old to send Message-Authenticator', function () 
         ->assertDontSee('gone');
 });
 
+it('warns about old RouterOS on MikroTik routers only', function () {
+    Nas::factory()->legacy()->create(['shortname' => 'old-mt', 'nasname' => '10.0.0.7']);
+    Nas::factory()->vyos()->create(['shortname' => 'vy-edge', 'routeros_version' => '6.49.17']);
+
+    Livewire::test('pages::dashboard')
+        ->assertSee('old-mt (10.0.0.7)')
+        ->assertDontSee('vy-edge');
+});
+
 it('shows no warning when every router is current', function () {
     Nas::factory()->create();
 

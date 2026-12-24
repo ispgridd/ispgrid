@@ -612,14 +612,12 @@
     "The last disconnect failed (:when): :reason. The customer may still be online with the old settings.": "Pemutusan terakhir gagal (:when): :reason. Pelanggan mungkin masih online dengan pengaturan lama.",
     "The last login was refused: device :mac is bound to :username.": "Login terakhir ditolak: perangkat :mac terikat ke :username.",
     "The login name: letters, digits, ., -, _ and @. It cannot change after saving.": "Nama login: huruf, angka, ., -, _ dan @. Tidak bisa diubah setelah disimpan.",
-    "The MikroTik routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "Router MikroTik (NAS) yang mengirim permintaan RADIUS. FreeRADIUS membaca daftar ini saat dimulai, jadi menambah atau menghapus NAS, atau mengubah alamat IP atau rahasianya, akan memulai ulang FreeRADIUS.",
     "The minimum speed must not be above the normal speed.": "Kecepatan minimum tidak boleh di atas kecepatan normal.",
     "the NAS :name": "NAS :name",
     "The network of a range cannot change.": "Jaringan sebuah rentang tidak bisa diubah.",
     "The panel default is set in App settings.": "Bawaan panel diatur di Pengaturan aplikasi.",
     "the plan :name": "paket :name",
     "The plan price. Change it for a discount or a part payment.": "Harga paket. Ubah untuk diskon atau pembayaran sebagian.",
-    "The same secret as in /radius on the NAS, 8 to 60 characters.": "Rahasia yang sama seperti di /radius pada NAS, 8 sampai 60 karakter.",
     "The slot ends when this hour starts: 22:00 to 06:00 runs until 05:59. The same hour in both means the whole day.": "Slot berakhir saat jam ini dimulai: 22:00 sampai 06:00 berjalan hingga 05:59. Jam yang sama di keduanya berarti sepanjang hari.",
     "The threshold must not be above the normal speed.": "Ambang tidak boleh di atas kecepatan normal.",
     "They are disconnected so the change applies now.": "Mereka diputus agar perubahan berlaku sekarang.",
@@ -2229,5 +2227,12 @@
     "{0} no new customer|{1} 1 new customer|[2,*] :count new customers": "{0} tidak ada pelanggan baru|{1} 1 pelanggan baru|[2,*] :count pelanggan baru",
     "{0} no renewal|{1} 1 renewal|[2,*] :count renewals": "{0} tidak ada perpanjangan|{1} 1 perpanjangan|[2,*] :count perpanjangan",
     "{1} 1 recharge|[2,*] :count recharges": "{1} 1 isi ulang|[2,*] :count isi ulang",
-    "{1} 1 try|[2,*] :count tries": "{1} 1 percobaan|[2,*] :count percobaan"
+    "{1} 1 try|[2,*] :count tries": "{1} 1 percobaan|[2,*] :count percobaan",
+    "The routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "Router (NAS) yang mengirim permintaan RADIUS. FreeRADIUS membaca daftar ini saat dimulai, jadi menambah atau menghapus NAS, atau mengubah alamat IP atau rahasianya, akan memulai ulang FreeRADIUS.",
+    "The same secret as on the NAS for this RADIUS server, 8 to 60 characters.": "Rahasia yang sama seperti di NAS untuk server RADIUS ini, 8 sampai 60 karakter.",
+    "Requests are being dropped: no Message-Authenticator. Add this on the NAS: :setting": "Permintaan dibuang: tidak ada Message-Authenticator. Tambahkan ini di NAS: :setting",
+    "PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.": "Hanya PPPoE. Hotspot dan IPoE memerlukan NAS MikroTik. Diuji dengan :type :version.",
+    "Require Message-Authenticator": "Wajibkan Message-Authenticator",
+    "FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting": "FreeRADIUS membuang permintaan dari NAS ini yang tidak memilikinya. NAS mengirimnya dengan: :setting",
+    "Without Message-Authenticator this NAS is open to the Blast-RADIUS security issue (CVE-2024-3596). Turn it off only while the NAS cannot send it.": "Tanpa Message-Authenticator, NAS ini terbuka terhadap masalah keamanan Blast-RADIUS (CVE-2024-3596). Matikan hanya selama NAS belum bisa mengirimnya."
 }

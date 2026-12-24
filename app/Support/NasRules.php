@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\NasType;
 use App\Models\Nas;
 use App\Rules\NotUsedByTrashed;
 use Closure;
@@ -27,12 +28,41 @@ final class NasRules
                 new NotUsedByTrashed(Nas::class, 'nasname', __('A deleted NAS uses this IP address. Restore it instead.'), $ignoreId),
             ],
             'secret' => ['required', 'string', 'min:8', 'max:60', 'regex:/^[A-Za-z0-9._~!@#%^*+=-]+$/D'],
-            'routeros_version' => ['required', 'string', function (string $attribute, string $value, Closure $fail): void {
+            'type' => ['required', Rule::enum(NasType::class)],
+            'require_message_auth' => ['boolean'],
+            // Left out for the types that have no RouterOS version; a request without a type is checked as MikroTik.
+            'routeros_version' => ['exclude_if:type,'.implode(',', NasType::withoutRouterOsVersion()), 'required', 'string', function (string $attribute, string $value, Closure $fail): void {
                 if (RouterOsVersion::parse($value) === null) {
                     $fail(__('Enter the version as the NAS shows it, e.g. 7.23.7.'));
                 }
             }],
             'description' => ['nullable', 'string', 'max:200'],
+        ];
+    }
+
+    /**
+     * The type columns to store: MikroTik keeps its version and decides Message-Authenticator from it; the other
+     * types have no version and take the form's switch.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{type: string, routeros_version: ?string, require_message_auth: bool}
+     */
+    public static function typeAttributes(array $validated): array
+    {
+        $type = NasType::from($validated['type']);
+
+        if ($type->asksRouterOsVersion()) {
+            return [
+                'type' => $type->value,
+                'routeros_version' => trim($validated['routeros_version']),
+                'require_message_auth' => RouterOsVersion::parse($validated['routeros_version'])->sendsMessageAuthenticator(),
+            ];
+        }
+
+        return [
+            'type' => $type->value,
+            'routeros_version' => null,
+            'require_message_auth' => (bool) ($validated['require_message_auth'] ?? true),
         ];
     }
 

@@ -612,14 +612,12 @@
     "The last disconnect failed (:when): :reason. The customer may still be online with the old settings.": "पिछला डिस्कनेक्ट नहीं हुआ (:when): :reason. ग्राहक अभी भी पुरानी सेटिंग के साथ ऑनलाइन हो सकता है।",
     "The last login was refused: device :mac is bound to :username.": "पिछला लॉगिन मना हुआ: डिवाइस :mac, :username से जुड़ा है।",
     "The login name: letters, digits, ., -, _ and @. It cannot change after saving.": "लॉगिन नाम: अंग्रेज़ी अक्षर (A-Z), अंक, ., -, _ और @. सेव करने के बाद यह बदल नहीं सकता।",
-    "The MikroTik routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "MikroTik राउटर (NAS) जो RADIUS रिक्वेस्ट भेजते हैं। FreeRADIUS शुरू होते समय यह सूची पढ़ता है, इसलिए NAS जोड़ने, हटाने, या उसका IP पता या सीक्रेट बदलने पर FreeRADIUS रीस्टार्ट होता है।",
     "The minimum speed must not be above the normal speed.": "न्यूनतम स्पीड सामान्य स्पीड से ज़्यादा नहीं होनी चाहिए।",
     "the NAS :name": "NAS :name",
     "The network of a range cannot change.": "रेंज का नेटवर्क बदला नहीं जा सकता।",
     "The panel default is set in App settings.": "पैनल डिफ़ॉल्ट ऐप सेटिंग्स में सेट होता है।",
     "the plan :name": "प्लान :name",
     "The plan price. Change it for a discount or a part payment.": "प्लान की कीमत। छूट या आंशिक भुगतान के लिए इसे बदलें।",
-    "The same secret as in /radius on the NAS, 8 to 60 characters.": "वही सीक्रेट जो NAS के /radius में है, 8 से 60 अक्षर।",
     "The slot ends when this hour starts: 22:00 to 06:00 runs until 05:59. The same hour in both means the whole day.": "यह घंटा शुरू होते ही स्लॉट खत्म होता है: 22:00 से 06:00 का मतलब 05:59 तक। दोनों में एक ही घंटा हो तो पूरा दिन।",
     "The threshold must not be above the normal speed.": "थ्रेशोल्ड सामान्य स्पीड से ज़्यादा नहीं होना चाहिए।",
     "They are disconnected so the change applies now.": "बदलाव अभी लागू करने के लिए उन्हें डिस्कनेक्ट किया गया।",
@@ -2229,5 +2227,12 @@
     "{0} no new customer|{1} 1 new customer|[2,*] :count new customers": "{0} कोई नया ग्राहक नहीं|{1} 1 नया ग्राहक|[2,*] :count नए ग्राहक",
     "{0} no renewal|{1} 1 renewal|[2,*] :count renewals": "{0} कोई नवीनीकरण नहीं|{1} 1 नवीनीकरण|[2,*] :count नवीनीकरण",
     "{1} 1 recharge|[2,*] :count recharges": "{1} 1 रिचार्ज|[2,*] :count रिचार्ज",
-    "{1} 1 try|[2,*] :count tries": "{1} 1 कोशिश|[2,*] :count कोशिशें"
+    "{1} 1 try|[2,*] :count tries": "{1} 1 कोशिश|[2,*] :count कोशिशें",
+    "The routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "राउटर (NAS) जो RADIUS रिक्वेस्ट भेजते हैं। FreeRADIUS शुरू होते समय यह सूची पढ़ता है, इसलिए NAS जोड़ने, हटाने, या उसका IP पता या सीक्रेट बदलने पर FreeRADIUS रीस्टार्ट होता है।",
+    "The same secret as on the NAS for this RADIUS server, 8 to 60 characters.": "वही सीक्रेट जो NAS पर इस RADIUS सर्वर के लिए है, 8 से 60 अक्षर।",
+    "Requests are being dropped: no Message-Authenticator. Add this on the NAS: :setting": "रिक्वेस्ट छोड़ी जा रही हैं: Message-Authenticator नहीं है। NAS पर यह जोड़ें: :setting",
+    "PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.": "सिर्फ़ PPPoE। Hotspot और IPoE के लिए MikroTik NAS चाहिए। :type :version के साथ जाँचा गया।",
+    "Require Message-Authenticator": "Message-Authenticator ज़रूरी",
+    "FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting": "इसके बिना आई इस NAS की रिक्वेस्ट FreeRADIUS छोड़ देता है। NAS इसे इस सेटिंग से भेजता है: :setting",
+    "Without Message-Authenticator this NAS is open to the Blast-RADIUS security issue (CVE-2024-3596). Turn it off only while the NAS cannot send it.": "Message-Authenticator के बिना यह NAS Blast-RADIUS सुरक्षा खामी (CVE-2024-3596) के लिए खुला है। इसे तभी बंद रखें जब तक NAS इसे भेज नहीं सकता।"
 }

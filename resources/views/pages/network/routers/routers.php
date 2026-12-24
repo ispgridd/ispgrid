@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Radius\ReplaceRadiusValue;
+use App\Enums\NasType;
 use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Livewire\Concerns\RestartsFreeRadius;
 use App\Livewire\Concerns\ShowsToasts;
@@ -29,7 +30,11 @@ new #[Title('NAS')] class extends Component
 
     public string $secret = '';
 
+    public string $type = 'mikrotik';
+
     public string $routeros_version = '';
+
+    public bool $require_message_auth = true;
 
     public string $description = '';
 
@@ -77,7 +82,7 @@ new #[Title('NAS')] class extends Component
     }
 
     /**
-     * @return list<array{model: Nas, id: int, name: string, address: string, version: ?string, warning: ?string, customers: int, heard: ?string, silent: bool, dropping: bool, down: ?string, trashed: bool}>
+     * @return list<array{model: Nas, id: int, name: string, address: string, type: string, warning: ?string, customers: int, heard: ?string, silent: bool, dropping: bool, dropping_notice: string, down: ?string, trashed: bool}>
      */
     #[Computed]
     public function rows(): array
@@ -93,18 +98,37 @@ new #[Title('NAS')] class extends Component
                 'id' => $router->id,
                 'name' => $router->shortname ?? $router->nasname,
                 'address' => $router->nasname,
-                'version' => $router->routeros_version,
+                'type' => trim($router->kind()->label().' '.($router->kind()->asksRouterOsVersion() ? $router->routeros_version : '')),
                 'warning' => $router->versionWarning(),
                 'customers' => $router->accounts_count,
                 'heard' => $heard?->diffForHumans(),
                 'silent' => ! $router->trashed()
                     && ($heard === null || ($router->updated_at !== null && $heard->lt($router->updated_at))),
                 'dropping' => ! $router->trashed() && $router->last_reply === '0',
+                'dropping_notice' => $router->kind()->droppingNotice(),
                 'down' => $router->trashed() || $router->down_since === null ? null
                     : __('Down since :time', ['time' => $router->down_since->format(AppSetting::valueOf('date_format', 'd/m/Y').' H:i')]),
                 'trashed' => $router->trashed(),
             ];
         })->all();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Computed]
+    public function types(): array
+    {
+        return NasType::options();
+    }
+
+    /**
+     * The type picked in the form; an unknown value shows the MikroTik fields and fails validation on save.
+     */
+    #[Computed]
+    public function formType(): NasType
+    {
+        return NasType::tryFrom($this->type) ?? NasType::Mikrotik;
     }
 
     /**
@@ -134,7 +158,9 @@ new #[Title('NAS')] class extends Component
         $this->shortname = (string) $router->shortname;
         $this->nasname = $router->nasname;
         $this->secret = $router->secret;
+        $this->type = $router->kind()->value;
         $this->routeros_version = (string) $router->routeros_version;
+        $this->require_message_auth = (bool) $router->require_message_auth;
         $this->description = (string) $router->description;
         $this->dispatch('modal-open', name: 'router-form');
     }
@@ -160,10 +186,8 @@ new #[Title('NAS')] class extends Component
             'shortname' => $validated['shortname'],
             'nasname' => $validated['nasname'],
             'secret' => $validated['secret'],
-            'routeros_version' => trim($validated['routeros_version']),
-            'require_message_auth' => RouterOsVersion::parse($validated['routeros_version'])->sendsMessageAuthenticator(),
             'description' => $validated['description'] ?: null,
-            'type' => 'mikrotik',
+            ...NasRules::typeAttributes($validated),
         ];
 
         // Loaded again in each attempt: after a deadlock retry, the model updated by the rolled-back attempt would
@@ -241,7 +265,7 @@ new #[Title('NAS')] class extends Component
 
     private function resetForm(): void
     {
-        $this->reset('editingId', 'shortname', 'nasname', 'secret', 'routeros_version', 'description');
+        $this->reset('editingId', 'shortname', 'nasname', 'secret', 'type', 'routeros_version', 'require_message_auth', 'description');
         $this->resetErrorBag();
     }
 };

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\NasType;
 use App\Support\RadiusText;
 use App\Support\RouterOsVersion;
 use Database\Factories\NasFactory;
@@ -15,7 +16,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
- * A MikroTik router (FreeRADIUS client). FreeRADIUS loads these rows at start.
+ * A router (FreeRADIUS client): MikroTik, accel-ppp or VyOS (nas.type). FreeRADIUS loads these rows at start.
  */
 #[Fillable(['nasname', 'shortname', 'type', 'secret', 'description', 'routeros_version', 'require_message_auth'])]
 #[Hidden(['secret'])]
@@ -48,7 +49,7 @@ class Nas extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['shortname', 'nasname', 'routeros_version', 'require_message_auth', 'description'])
+            ->logOnly(['shortname', 'nasname', 'type', 'routeros_version', 'require_message_auth', 'description'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -64,11 +65,33 @@ class Nas extends Model
     }
 
     /**
-     * The Blast-RADIUS warning when this router's RouterOS is too old to send Message-Authenticator.
+     * The router's brand; a stray stock FreeRADIUS type (such as `other`) counts as MikroTik.
+     */
+    public function kind(): NasType
+    {
+        return NasType::tryFrom((string) $this->type) ?? NasType::Mikrotik;
+    }
+
+    /**
+     * The brands of the live routers, each once.
+     *
+     * @return list<NasType>
+     */
+    public static function typesInUse(): array
+    {
+        return static::query()->distinct()->pluck('type')
+            ->map(fn (?string $type): NasType => NasType::tryFrom((string) $type) ?? NasType::Mikrotik)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The Blast-RADIUS warning when this router's RouterOS is too old to send Message-Authenticator (MikroTik only).
      */
     public function versionWarning(): ?string
     {
-        return RouterOsVersion::warningFor($this->routeros_version);
+        return $this->kind()->asksRouterOsVersion() ? RouterOsVersion::warningFor($this->routeros_version) : null;
     }
 
     /**

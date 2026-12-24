@@ -265,7 +265,8 @@ new #[Title('Dashboard')] class extends Component
     }
 
     /**
-     * Live routers whose RouterOS is too old to send Message-Authenticator (spec section 5).
+     * Live MikroTik routers whose RouterOS is too old to send Message-Authenticator (spec section 5); other types
+     * have no RouterOS version, so versionWarning() is null for them.
      *
      * @return list<array{id: int, router: string, warning: string}>
      */

@@ -612,14 +612,12 @@
     "The last disconnect failed (:when): :reason. The customer may still be online with the old settings.": "فشل آخر قطع اتصال (:when): :reason. قد يكون المشترك ما زال متصلًا بالإعدادات القديمة.",
     "The last login was refused: device :mac is bound to :username.": "رُفض آخر دخول: الجهاز :mac مرتبط بـ :username.",
     "The login name: letters, digits, ., -, _ and @. It cannot change after saving.": "اسم الدخول: أحرف وأرقام و. و- و_ و@. لا يمكن تغييره بعد الحفظ.",
-    "The MikroTik routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "أجهزة راوتر MikroTik (NAS) التي ترسل طلبات RADIUS. يقرأ FreeRADIUS هذه القائمة عند بدئه، لذا فإن إضافة NAS أو حذفه، أو تغيير عنوان IP أو السر الخاص به، يعيد تشغيل FreeRADIUS.",
     "The minimum speed must not be above the normal speed.": "يجب ألا تزيد السرعة الدنيا عن السرعة العادية.",
     "the NAS :name": "الـ NAS :name",
     "The network of a range cannot change.": "لا يمكن تغيير شبكة النطاق.",
     "The panel default is set in App settings.": "يُحدد افتراضي اللوحة في إعدادات التطبيق.",
     "the plan :name": "الباقة :name",
     "The plan price. Change it for a discount or a part payment.": "سعر الباقة. غيّره لخصم أو دفعة جزئية.",
-    "The same secret as in /radius on the NAS, 8 to 60 characters.": "نفس السر الموجود في /radius على الـ NAS، من 8 إلى 60 حرفًا.",
     "The slot ends when this hour starts: 22:00 to 06:00 runs until 05:59. The same hour in both means the whole day.": "تنتهي الفترة عند بدء هذه الساعة: 22:00 إلى 06:00 تعني حتى 05:59. نفس الساعة في الحقلين تعني اليوم كله.",
     "The threshold must not be above the normal speed.": "يجب ألا يزيد الحد عن السرعة العادية.",
     "They are disconnected so the change applies now.": "تم قطع اتصالهم ليسري التغيير الآن.",
@@ -2229,5 +2227,12 @@
     "{0} no new customer|{1} 1 new customer|[2,*] :count new customers": "{0} لا مشتركين جدد|{1} مشترك جديد واحد|[2,*] :count مشتركين جدد",
     "{0} no renewal|{1} 1 renewal|[2,*] :count renewals": "{0} لا تجديدات|{1} تجديد واحد|[2,*] :count تجديدات",
     "{1} 1 recharge|[2,*] :count recharges": "{1} شحنة واحدة|[2,*] :count شحنات",
-    "{1} 1 try|[2,*] :count tries": "{1} محاولة واحدة|[2,*] :count محاولات"
+    "{1} 1 try|[2,*] :count tries": "{1} محاولة واحدة|[2,*] :count محاولات",
+    "The routers (NAS) that send RADIUS requests. FreeRADIUS reads this list when it starts, so adding or deleting a NAS, or changing its IP address or secret, restarts FreeRADIUS.": "أجهزة الراوتر (NAS) التي ترسل طلبات RADIUS. يقرأ FreeRADIUS هذه القائمة عند بدئه، لذا فإن إضافة NAS أو حذفه، أو تغيير عنوان IP أو السر الخاص به، يعيد تشغيل FreeRADIUS.",
+    "The same secret as on the NAS for this RADIUS server, 8 to 60 characters.": "نفس السر المضبوط على الـ NAS لخادم RADIUS هذا، من 8 إلى 60 حرفًا.",
+    "Requests are being dropped: no Message-Authenticator. Add this on the NAS: :setting": "يتم إسقاط الطلبات: لا يوجد Message-Authenticator. أضف هذا على الـ NAS: :setting",
+    "PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.": "PPPoE فقط. يحتاج Hotspot وIPoE إلى NAS من MikroTik. تم الاختبار مع :type :version.",
+    "Require Message-Authenticator": "اشتراط Message-Authenticator",
+    "FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting": "يُسقط FreeRADIUS طلبات هذا الـ NAS التي لا تحتويه. يرسله الـ NAS عبر: :setting",
+    "Without Message-Authenticator this NAS is open to the Blast-RADIUS security issue (CVE-2024-3596). Turn it off only while the NAS cannot send it.": "بدون Message-Authenticator يكون هذا الـ NAS معرضًا لثغرة Blast-RADIUS الأمنية (CVE-2024-3596). أوقفه فقط ما دام الـ NAS لا يستطيع إرساله."
 }
