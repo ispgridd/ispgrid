@@ -81,9 +81,12 @@
                     @endif
 
                     <div class="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                        <x-ui.select wire:model="nas_id" :label="__('NAS')" :options="$this->routers" :placeholder="__('Any NAS')" :description="__('Set a NAS to refuse logins through any other.')" />
+                        <x-ui.select wire:model.live="nas_id" :label="__('NAS')" :options="$this->routers" :placeholder="__('Any NAS')" :description="__('Set a NAS to refuse logins through any other.')" />
                         <x-ui.select wire:model="connection_type_id" :label="__('Connection type')" :options="$this->connectionTypes" :placeholder="__('None')" />
                     </div>
+                    @if ($this->nasNotes['service'])
+                        <x-ui.alert variant="warning">{{ $this->nasNotes['service'] }}</x-ui.alert>
+                    @endif
 
                     @if ($this->canAutoRenew)
                         <x-ui.switch wire:model="auto_renew" :label="__('Auto renew')" :description="__('Renew the current plan by itself on the last day, at the price of the plan.')" />
@@ -158,6 +161,10 @@
                             </div>
                         @endunless
                     </div>
+
+                    @if ($this->nasNotes['addressLists'])
+                        <x-ui.alert variant="warning">{{ $this->nasNotes['addressLists'] }}</x-ui.alert>
+                    @endif
 
                     <fieldset class="grid grid-cols-1 gap-2">
                         <legend class="text-sm font-medium">{{ __('Address lists') }}</legend>

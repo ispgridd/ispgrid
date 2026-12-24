@@ -23,6 +23,7 @@ use App\Models\RadiusAttribute;
 use App\Support\Currency;
 use App\Support\Hotspot;
 use App\Support\Money;
+use App\Support\NasLimits;
 use App\Support\PlanRules;
 use App\Support\RadiusAttributeValue;
 use App\Support\RateLimit;
@@ -359,6 +360,17 @@ new #[Title('Plan')] class extends Component
     public function pools(): array
     {
         return Pool::query()->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * What accel-ppp and VyOS NAS on this network do not apply from a plan; each null while no such NAS is live.
+     *
+     * @return array{speed: ?string, limits: ?string, addressLists: ?string}
+     */
+    #[Computed]
+    public function nasNotes(): array
+    {
+        return ['speed' => NasLimits::speedNote(), 'limits' => NasLimits::limitsNote(), 'addressLists' => NasLimits::addressListsNote()];
     }
 
     /**

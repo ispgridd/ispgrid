@@ -2259,5 +2259,9 @@
     "Set up :name": "إعداد :name",
     "The config this NAS needs for PPPoE customers. Nothing typed here is saved, and ISPGrid does not connect to the NAS.": "الإعدادات التي يحتاجها هذا الـ NAS لمشتركي PPPoE. لا يُحفظ شيء مما تكتبه هنا، ولا يتصل ISPGrid بالـ NAS.",
     "The pool :name, from the FreeRADIUS settings.": "المجمع :name، من إعدادات FreeRADIUS.",
-    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "يُضبط النفق إلى هذا الخادم على الـ NAS يدويًا، بالمفاتيح والعناوين ونقطة الاتصال التي يطبعها سكربت النظير."
+    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "يُضبط النفق إلى هذا الخادم على الـ NAS يدويًا، بالمفاتيح والعناوين ونقطة الاتصال التي يطبعها سكربت النظير.",
+    ":types NAS use only the upload and download speeds. Burst, priority and minimum speed work on MikroTik only.": "تستخدم أجهزة NAS من نوع :types سرعتي الرفع والتنزيل فقط. الاندفاع والأولوية والسرعة الدنيا تعمل على MikroTik فقط.",
+    "On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached.": "على أجهزة NAS من نوع :types يسري حد البيانات أو سرعة الاستخدام العادل عند تسجيل الدخول التالي للمشترك، لا لحظة بلوغ الحد.",
+    "Address lists work on MikroTik only. :types NAS ignore them.": "قوائم العناوين تعمل على MikroTik فقط. أجهزة NAS من نوع :types تتجاهلها.",
+    ":service works on MikroTik only. This customer's NAS is :type.": ":service يعمل على MikroTik فقط. الـ NAS لهذا المشترك من نوع :type."
 }

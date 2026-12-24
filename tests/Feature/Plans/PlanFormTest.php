@@ -7,6 +7,7 @@ use App\Jobs\DisconnectAccount;
 use App\Models\Account;
 use App\Models\AddressList;
 use App\Models\AppSetting;
+use App\Models\Nas;
 use App\Models\Plan;
 use App\Models\Pool;
 use App\Models\Radacct;
@@ -129,6 +130,35 @@ it('writes burst, priority and minimum as one rate limit', function () {
         ->assertHasNoErrors();
 
     expect(planRows('home_25'))->toBe(['Mikrotik-Rate-Limit' => '25M/25M 30M/30M 20M/20M 10/10 8 5M/5M']);
+});
+
+it('warns about burst, limits and address lists only while an accel-ppp or VyOS NAS is live', function () {
+    Livewire::test('pages::plans.form')->assertDontSee('use only the upload and download speeds');
+
+    $accel = Nas::factory()->accelPpp()->create();
+    Nas::factory()->vyos()->create();
+
+    Livewire::test('pages::plans.form')
+        ->assertSee('accel-ppp, VyOS NAS use only the upload and download speeds')
+        ->assertSee("takes effect at the customer's next login")
+        ->assertSee('Address lists work on MikroTik only. accel-ppp, VyOS NAS ignore them.');
+
+    Nas::query()->where('type', 'vyos')->first()->delete();
+    $accel->delete();
+    Livewire::test('pages::plans.form')->assertDontSee('use only the upload and download speeds');
+});
+
+it('still saves a plan with burst while such a NAS exists', function () {
+    Nas::factory()->vyos()->create();
+
+    newPlanForm()
+        ->set('burst_upload', '30M')->set('burst_download', '30M')
+        ->set('threshold_upload', '20M')->set('threshold_download', '20M')
+        ->set('burst_time', '10')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(planRows('home_25'))->toBe(['Mikrotik-Rate-Limit' => '25M/25M 30M/30M 20M/20M 10/10']);
 });
 
 it('shows an alert and marks the tab that holds an error', function () {

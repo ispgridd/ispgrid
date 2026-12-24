@@ -53,6 +53,10 @@
                         <x-ui.input wire:model="download_speed" english :label="__('Download')" required autocomplete="off" />
                     </div>
 
+                    @if ($this->nasNotes['speed'])
+                        <x-ui.alert variant="warning">{{ $this->nasNotes['speed'] }}</x-ui.alert>
+                    @endif
+
                     <div>
                         <x-ui.heading>{{ __('Burst') }}</x-ui.heading>
                         <x-ui.text muted class="mt-1">{{ __('Optional. Fill in all five fields or none. The customer gets the burst speed until their average speed over the burst time reaches the threshold.') }}</x-ui.text>
@@ -77,6 +81,9 @@
                 </x-ui.tab-panel>
 
                 <x-ui.tab-panel name="limits" class="grid grid-cols-1 gap-5">
+                    @if ($this->nasNotes['limits'])
+                        <x-ui.alert variant="warning">{{ $this->nasNotes['limits'] }}</x-ui.alert>
+                    @endif
                     <x-ui.text muted>{{ __('Optional. Leave a field empty for no limit. Totals count from the last recharge; daily limits reset at midnight and monthly limits on the 1st (server time).') }}</x-ui.text>
                     <div class="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-4">
                         <x-ui.input wire:model="limit_after" type="number" min="1" :label="__('Total data (GB)')" />
@@ -147,6 +154,10 @@
 
                     @if ($this->hotspotCustomers > 0)
                         <x-ui.alert variant="warning">{{ trans_choice(':count Hotspot or IPoE customer uses this plan. The Hotspot takes their address from this pool (1:1 NAT), so a PPPoE pool here gives them PPPoE addresses and they lose their connection. Leave the pool empty for this plan, or use a pool made for the Hotspot.|:count Hotspot or IPoE customers use this plan. The Hotspot takes their address from this pool (1:1 NAT), so a PPPoE pool here gives them PPPoE addresses and they lose their connection. Leave the pool empty for this plan, or use a pool made for the Hotspot.', $this->hotspotCustomers) }}</x-ui.alert>
+                    @endif
+
+                    @if ($this->nasNotes['addressLists'])
+                        <x-ui.alert variant="warning">{{ $this->nasNotes['addressLists'] }}</x-ui.alert>
                     @endif
 
                     <fieldset class="grid grid-cols-1 gap-2">

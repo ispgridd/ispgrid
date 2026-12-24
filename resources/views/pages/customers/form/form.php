@@ -40,6 +40,7 @@ use App\Support\CustomerDefaults;
 use App\Support\CustomerRules;
 use App\Support\Hotspot;
 use App\Support\IpAddress;
+use App\Support\NasLimits;
 use App\Support\PasswordPattern;
 use App\Support\PhoneLength;
 use App\Support\RadiusAttributeValue;
@@ -490,6 +491,19 @@ new #[Title('Customer')] class extends Component
     public function pools(): array
     {
         return Pool::query()->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /**
+     * Whether the chosen NAS can serve the chosen service type, and whether any live NAS ignores address lists.
+     *
+     * @return array{service: ?string, addressLists: ?string}
+     */
+    #[Computed]
+    public function nasNotes(): array
+    {
+        $router = $this->nas_id === '' ? null : Nas::query()->find((int) $this->nas_id);
+
+        return ['service' => NasLimits::serviceNote($router, ServiceType::tryFrom($this->service_type)), 'addressLists' => NasLimits::addressListsNote()];
     }
 
     /**

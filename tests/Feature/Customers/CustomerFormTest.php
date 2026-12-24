@@ -814,3 +814,13 @@ it('still edits the ip of a customer without a service', function () {
 
     expect($account->fresh()->ip?->address)->toBe('10.9.9.7');
 });
+
+it('warns when a Hotspot or IPoE customer is bound to an accel-ppp or VyOS NAS', function () {
+    $vyos = Nas::factory()->vyos()->create();
+
+    Livewire::test('pages::customers.form')
+        ->set('nas_id', (string) $vyos->id)->set('service_type', 'HOTSPOT')
+        ->assertSee("Hotspot works on MikroTik only. This customer's NAS is VyOS.")
+        ->set('service_type', 'PPP')
+        ->assertDontSee('works on MikroTik only. This customer');
+});

@@ -2259,5 +2259,9 @@
     "Set up :name": "Configurar :name",
     "The config this NAS needs for PPPoE customers. Nothing typed here is saved, and ISPGrid does not connect to the NAS.": "A configuração que este NAS precisa para clientes PPPoE. Nada digitado aqui é salvo, e o ISPGrid não se conecta ao NAS.",
     "The pool :name, from the FreeRADIUS settings.": "O pool :name, das configurações do FreeRADIUS.",
-    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "O túnel até este servidor é configurado no NAS à mão, com as chaves, endereços e endpoint que o script de peer mostra."
+    "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "O túnel até este servidor é configurado no NAS à mão, com as chaves, endereços e endpoint que o script de peer mostra.",
+    ":types NAS use only the upload and download speeds. Burst, priority and minimum speed work on MikroTik only.": "NAS :types usam só as velocidades de upload e download. Burst, prioridade e velocidade mínima funcionam só no MikroTik.",
+    "On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached.": "Em NAS :types um limite de dados ou velocidade de uso justo vale no próximo login do cliente, não no momento em que o limite é atingido.",
+    "Address lists work on MikroTik only. :types NAS ignore them.": "Listas de endereços funcionam só no MikroTik. NAS :types as ignoram.",
+    ":service works on MikroTik only. This customer's NAS is :type.": ":service funciona só no MikroTik. O NAS deste cliente é :type."
 }
