@@ -8,6 +8,7 @@ use App\Billing\India\GstStates;
 use App\Billing\LatinText;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Concerns\AuthorizesEveryRequest;
+use App\Livewire\Concerns\BuildsRouterSetup;
 use App\Livewire\Concerns\RestartsFreeRadius;
 use App\Livewire\Concerns\ShowsToasts;
 use App\Models\AppSetting;
@@ -19,7 +20,6 @@ use App\Models\RadiusSetting;
 use App\Support\Addons\AddonManifest;
 use App\Support\ExpiryCalculator;
 use App\Support\IpAddress;
-use App\Support\Ipv4Block;
 use App\Support\NasRules;
 use App\Support\PhoneLength;
 use App\Support\PlanRules;
@@ -46,18 +46,12 @@ use Livewire\Component;
  */
 new #[Title('Setup')] class extends Component
 {
-    use AuthorizesEveryRequest, RestartsFreeRadius, ShowsToasts;
+    use AuthorizesEveryRequest, BuildsRouterSetup, RestartsFreeRadius, ShowsToasts;
 
     private const DATE_FORMATS = ['d/m/Y', 'm/d/Y', 'Y-m-d', 'd.m.Y', 'd-m-Y'];
 
     /** Where the step and the saved steps are kept in the session. */
     private const PROGRESS = 'setup_progress';
-
-    /** The name and range rule pools share with the NAS (letters, digits and . _ -). */
-    private const POOL_NAME = '/^[A-Za-z0-9_.-]+$/D';
-
-    /** A RouterOS interface name the PPPoE command can take without quotes. */
-    private const INTERFACE_NAME = '/^[A-Za-z0-9_.-]{1,64}$/D';
 
     /** The add-ons the setup offers, by key: their Composer package. */
     private const ADDONS = ['ipdr' => 'ispgrid/ipdr', 'documents' => 'ispgrid/documents'];
@@ -107,18 +101,6 @@ new #[Title('Setup')] class extends Component
     public string $routeros_version = '';
 
     public ?int $nasId = null;
-
-    public string $pool_name = 'pppoe_pool';
-
-    public string $pool_range = '';
-
-    public string $disabled_pool_name = '';
-
-    public string $disabled_range = '';
-
-    public string $gateway = '';
-
-    public string $pppoe_interface = '';
 
     public string $plan_name = '';
 
@@ -325,15 +307,6 @@ new #[Title('Setup')] class extends Component
     }
 
     /**
-     * The address routers send RADIUS to, or a placeholder when the installer did not save it.
-     */
-    #[Computed]
-    public function radiusIp(): string
-    {
-        return FirstRunSetup::radiusIp() ?? 'ISPGRID-SERVER-IP';
-    }
-
-    /**
      * @return list<string>
      */
     #[Computed]
@@ -374,18 +347,6 @@ new #[Title('Setup')] class extends Component
         $this->restartFreeRadiusAfter(__('NAS saved.'));
     }
 
-    #[Computed]
-    public function poolBlock(): ?Ipv4Block
-    {
-        return Ipv4Block::parse($this->pool_range);
-    }
-
-    #[Computed]
-    public function disabledBlock(): ?Ipv4Block
-    {
-        return Ipv4Block::parse($this->disabled_range);
-    }
-
     /**
      * The commands for the customers' pool, once a valid name and range are typed.
      *
@@ -399,28 +360,6 @@ new #[Title('Setup')] class extends Component
         }
 
         return [...RouterCommands::pool($this->pool_name, $this->poolBlock), RouterCommands::masquerade($this->poolBlock)];
-    }
-
-    #[Computed]
-    public function localAddress(): ?string
-    {
-        return $this->poolBlock === null ? null : RouterCommands::localAddress($this->poolBlock);
-    }
-
-    /**
-     * The NAS's own address on every PPPoE link: the one typed, else the address a subnet leaves for it. Null while
-     * there is none, or when the customers' pool would hand it out too.
-     */
-    #[Computed]
-    public function pppoeGateway(): ?string
-    {
-        $gateway = trim($this->gateway) === '' ? $this->localAddress : IpAddress::normalize($this->gateway);
-
-        if ($gateway === null || filter_var($gateway, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
-            return null;
-        }
-
-        return $this->poolBlock !== null && RouterCommands::handsOut($this->poolBlock, $gateway) ? null : $gateway;
     }
 
     /**
@@ -979,25 +918,10 @@ new #[Title('Setup')] class extends Component
     }
 
     /**
-     * The NAS's PPPoE address must stay out of both pools, or the NAS hands it to a customer too.
+     * The NAS saved in the First NAS step, which the Pools step's accel-ppp and VyOS config is for.
      */
-    private function gatewayRule(string $attribute, mixed $value, Closure $fail): void
+    protected function setupRouter(): ?Nas
     {
-        $ip = is_string($value) ? (IpAddress::normalize($value) ?? $value) : '';
-
-        foreach ([$this->poolBlock, $this->disabledBlock] as $block) {
-            if ($block !== null && RouterCommands::handsOut($block, $ip)) {
-                $fail(__('The NAS address cannot be one the pools hand out.'));
-
-                return;
-            }
-        }
-    }
-
-    private function rangeRule(string $attribute, mixed $value, Closure $fail): void
-    {
-        if (Ipv4Block::parse(is_string($value) ? $value : '') === null) {
-            $fail(__('Enter a subnet like 10.10.0.0/22 or a range like 10.10.0.2-10.10.3.254.'));
-        }
+        return $this->nasId === null ? null : Nas::query()->find($this->nasId);
     }
 };
