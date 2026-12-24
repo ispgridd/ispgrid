@@ -1,4 +1,4 @@
-# Setting up ISPGrid and your MikroTik NAS
+# Setting up ISPGrid and your NAS
 
 This guide takes you from a fresh install to your first customer online, in the order you do the work. Each step
 says where a value comes from at the moment you need it, so nothing has to be remembered from an earlier section.
@@ -7,6 +7,8 @@ Follow the sections in order.
 > [!NOTE]
 > **NAS = your MikroTik router.** ISPGrid calls the MikroTik that your customers connect through a **NAS**
 > (Network Access Server), in the panel and in this guide. If you have several MikroTiks, each one is a NAS.
+> PPPoE also works with an [accel-ppp](#10-accel-ppp-pppoe) or [VyOS](#11-vyos-pppoe) NAS: sections 1 to 9 are
+> for MikroTik, and sections 10 and 11 cover those two.
 > When this guide says **customer's router**, it means the customer's own device in their home or office.
 
 **Before you start**
@@ -44,7 +46,9 @@ Pick your own networks so that none of them overlaps another, your office LAN, o
 7. [Set up Hotspot logins](#7-set-up-hotspot-logins)
 8. [Protect the NAS](#8-protect-the-nas)
 9. [Check that it works](#9-check-that-it-works)
-10. [If something does not work](#if-something-does-not-work)
+10. [accel-ppp (PPPoE)](#10-accel-ppp-pppoe)
+11. [VyOS (PPPoE)](#11-vyos-pppoe)
+12. [If something does not work](#if-something-does-not-work)
 
 ## 1. Connect the NAS to ISPGrid
 
@@ -400,6 +404,372 @@ log.
 4. **Notice page:** set the test customer to **Inactive**. After they reconnect, an `http://` website shows your
    notice page.
 
+## 10. accel-ppp (PPPoE)
+
+[accel-ppp](https://github.com/accel-ppp/accel-ppp) is a PPPoE server for Linux. ISPGrid works with it as a NAS for
+PPPoE customers. Tested with accel-ppp 1.15 on Ubuntu 24.04.
+
+**What works, and what does not**
+
+- PPPoE logins (PAP, CHAP, MS-CHAP), the plan's upload and download speed, pools and the disabled pool, static IPs,
+  MAC binding and the device limit, **Online**, usage, and **Disconnect** in the panel.
+- Hotspot and IPoE need a MikroTik NAS.
+- Burst, priority and minimum speed are ignored: customers get the plain upload and download speed.
+- Address lists are ignored.
+- A data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached.
+
+While you have an accel-ppp or VyOS NAS, the plan and customer forms show these as warnings.
+
+**Before you start:** accel-ppp is installed and runs as the `accel-ppp` service, `nftables` is installed, and
+both ports exist: the one your customers are on (a port, a VLAN such as `eth1.103`, or a bridge) and the internet
+port. The config does not create them.
+
+### If you installed with WireGuard: the tunnel, by hand
+
+The peer script prints commands for MikroTik, but its values work for any WireGuard setup.
+
+1. **On the ISPGrid server**, run `sudo /opt/ispgrid/deploy/wireguard/wg-add-peer.sh office-nas`.
+2. **On the NAS**, write `/etc/wireguard/wg-ispgrid.conf` with the values from the lines it printed:
+
+   ```ini
+   [Interface]
+   PrivateKey = NAS-PRIVATE-KEY
+   Address = NAS-TUNNEL-IP/24
+
+   [Peer]
+   PublicKey = SERVER-PUBLIC-KEY
+   Endpoint = SERVER-PUBLIC-ADDRESS:PORT
+   AllowedIPs = SERVER-TUNNEL-IP/32
+   PersistentKeepalive = 25
+   ```
+
+   | In the file | In the printed lines |
+   |---|---|
+   | `PrivateKey` | `private-key=` in `/interface wireguard add` |
+   | `Address` | `address=` in `/ip address add`, with its prefix (such as `/24`) |
+   | `PublicKey` | `public-key=` in `/interface wireguard peers add` |
+   | `Endpoint` | `endpoint-address=` and `endpoint-port=`, joined with `:` |
+   | `AllowedIPs` | `allowed-address=` |
+
+   Then start it: `sudo systemctl enable --now wg-quick@wg-ispgrid`.
+3. Leave out the `/radius` and NAT lines: the panel prints the RADIUS part and the NAT rules for accel-ppp. In the
+   panel, the NAS's **IP address** is its tunnel address.
+
+With an L2TP install, ISPGrid gives no help for accel-ppp: set up the L2TP client on the NAS yourself. WireGuard is
+the easier path.
+
+### Add the NAS and print its config
+
+1. **In the panel**, check the pools first (section 2, "Create the pools"): a pool for PPPoE customers in
+   **Network, Pools** and the **Disabled pool** under **System, FreeRADIUS**. You do not create them on the NAS:
+   the config below does.
+2. Go to **Network, NAS** and click **Add NAS**:
+   - **Type:** accel-ppp.
+   - **IP address:** the address the NAS sends RADIUS from: its tunnel address, or its LAN address when it sits on
+     the server's LAN.
+   - **Secret:** click **Generate a secret**.
+   - **Require Message-Authenticator:** leave it on. The config below has `blast-protection=1`, which makes
+     accel-ppp send it. Switched off, the NAS is open to the Blast-RADIUS attack.
+
+   Save.
+3. Click **Setup** on the NAS's row and fill in the pool, the **NAS address for PPPoE** (as in section 2: never your
+   upstream gateway's address) and both ports. The dialog prints the config below with your values filled in.
+   Nothing you type there is saved, and ISPGrid does not connect to the NAS. On a fresh install, the setup page does
+   the same for your first NAS.
+4. **On the NAS, as root:** put the first block into `/etc/accel-ppp.conf` (keep a copy of the old one), the
+   second into `/etc/nftables.d/ispgrid.nft`, and run the commands of the third.
+
+This is what it prints, with this guide's example values:
+
+<details>
+<summary><code>/etc/accel-ppp.conf</code></summary>
+
+```ini
+# /etc/accel-ppp.conf for the NAS office-nas, made by ISPGrid.
+# Keep the [shaper] lines when you edit this file.
+
+[modules]
+log_file
+pppoe
+auth_pap
+auth_chap_md5
+auth_mschap_v1
+auth_mschap_v2
+radius
+ippool
+shaper
+sigchld
+
+[core]
+log-error=/var/log/accel-ppp/core.log
+thread-count=4
+
+[ppp]
+min-mtu=1280
+mtu=1492
+mru=1492
+ipv4=require
+ipv6=deny
+lcp-echo-interval=20
+lcp-echo-failure=3
+
+[pppoe]
+interface=eth1
+ac-name=office-nas
+
+[dns]
+dns1=8.8.8.8
+dns2=1.1.1.1
+
+[radius]
+nas-identifier=office-nas
+nas-ip-address=NAS-IP
+bind=NAS-IP
+gw-ip-address=10.255.255.1
+server=RADIUS-SERVER-IP,THE-SECRET-OF-THIS-NAS-IN-ISPGRID,auth-port=1812,acct-port=1813,req-limit=0,fail-timeout=0,max-fail=0,weight=1
+dae-server=NAS-IP:3799,THE-SECRET-OF-THIS-NAS-IN-ISPGRID
+acct-interim-interval=300
+acct-on=1
+timeout=3
+max-try=3
+blast-protection=1
+
+[ip-pool]
+gw-ip-address=10.255.255.1
+attr=Framed-Pool
+10.50.1.2-254,name=pppoe
+10.0.0.2-255,name=disabled_pool
+10.0.1.0-255,name=disabled_pool
+10.0.2.0-255,name=disabled_pool
+10.0.3.0-255,name=disabled_pool
+10.0.4.0-255,name=disabled_pool
+10.0.5.0-255,name=disabled_pool
+10.0.6.0-255,name=disabled_pool
+10.0.7.0-254,name=disabled_pool
+
+# Without the [shaper] lines below customers get no speed limit: they make accel-ppp read the speed
+# ISPGrid sends in Mikrotik-Rate-Limit.
+[shaper]
+vendor=Mikrotik
+attr=Mikrotik-Rate-Limit
+
+[log]
+log-file=/var/log/accel-ppp/accel-ppp.log
+log-emerg=/var/log/accel-ppp/emerg.log
+level=3
+copy=0
+
+[cli]
+tcp=127.0.0.1:2001
+telnet=127.0.0.1:2000
+```
+
+</details>
+
+**Change:** `RADIUS-SERVER-IP` to the ISPGrid server's address as the NAS reaches it, `NAS-IP` to the NAS's
+**IP address** in the panel, `THE-SECRET-OF-THIS-NAS-IN-ISPGRID` to its secret, and the ports, pools and
+`10.255.255.1` to your own.
+
+Keep the `[shaper]` lines when you edit the file: without them accel-ppp ignores the speed ISPGrid sends, and
+customers get no speed limit. The `[ip-pool]` names must match the panel's pool names exactly.
+
+```
+table ip ispgrid {}
+delete table ip ispgrid
+# ISPGrid: NAT and MSS clamping for PPPoE customers; disabled customers get the notice page and DNS only.
+table ip ispgrid {
+    chain prerouting {
+        type nat hook prerouting priority dstnat; policy accept;
+        ip saddr 10.0.0.0/21 tcp dport 80 dnat to RADIUS-SERVER-IP:8088
+    }
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        ip saddr 10.50.1.0/24 oifname "eth0" masquerade
+        ip saddr 10.0.0.0/21 udp dport 53 oifname "eth0" masquerade
+        ip daddr RADIUS-SERVER-IP tcp dport 8088 masquerade
+    }
+    chain forward {
+        type filter hook forward priority mangle; policy accept;
+        iifname "ppp*" tcp flags syn tcp option maxseg size set rt mtu
+        oifname "ppp*" tcp flags syn tcp option maxseg size set rt mtu
+    }
+}
+```
+
+The rules give customers internet (NAT out of the internet port), fix the packet size on PPPoE links (MSS), and let
+expired and disabled customers reach only the notice page and DNS (section 5): fill in the notice page under
+**System, App settings**. The last NAT rule brings the notice page back to them through the NAS. Do not add a NAT
+rule for the disabled pool. The first two lines let you load the file again after a change without doubling the
+rules.
+
+```bash
+echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/90-ispgrid.conf
+sysctl --system
+mkdir -p /etc/nftables.d
+grep -q 'nftables.d' /etc/nftables.conf || echo 'include "/etc/nftables.d/*.nft"' >> /etc/nftables.conf
+systemctl enable --now nftables
+nft -f /etc/nftables.d/ispgrid.nft
+systemctl restart accel-ppp
+```
+
+These turn on IP forwarding, load the rules now and at every boot, and restart accel-ppp.
+
+### Static IPs
+
+A static IP from the panel works on accel-ppp too, also outside the NAS's pools: accel-ppp adds the route to the
+customer's connection itself. A public block must be routed to the NAS by your upstream provider. A private block
+needs a NAT rule: add a line like the pool's to the `postrouting` chain of `ispgrid.nft`, for example
+`ip saddr 10.70.0.0/24 oifname "eth0" masquerade`, run `nft -f /etc/nftables.d/ispgrid.nft`, and add it again
+whenever you paste a new file from the panel.
+
+### Protect the NAS
+
+Allow management (SSH) only from your office, and allow UDP port 3799 (**Disconnect**) only from the ISPGrid
+server: through the tunnel, or from its LAN address.
+
+**Check:** as in section 9. If logins are refused and the NAS page shows "Requests are being dropped", the
+`blast-protection=1` line is missing.
+
+## 11. VyOS (PPPoE)
+
+ISPGrid works with VyOS as a NAS for PPPoE customers. Tested with VyOS 2026.11 rolling; the commands use the
+syntax of VyOS 1.5 and the rolling release, not 1.4 LTS. What works and what does not is the same as for accel-ppp
+(section 10): PPPoE only, upload and download speed only, no address lists, and a data limit takes effect at the
+next login.
+
+**Before you start:** both ports exist: the one your customers are on (`eth1`, or a VLAN such as `eth1.103`)
+and the internet port. The commands do not create them.
+
+### If you installed with WireGuard: the tunnel, by hand
+
+1. **On the ISPGrid server**, run `sudo /opt/ispgrid/deploy/wireguard/wg-add-peer.sh office-nas`.
+2. **On the NAS**, with the values from the printed lines (where each one is: see the table in section 10):
+
+   ```
+   configure
+   set interfaces wireguard wg0 address 'NAS-TUNNEL-IP/24'
+   set interfaces wireguard wg0 private-key 'NAS-PRIVATE-KEY'
+   set interfaces wireguard wg0 peer ispgrid public-key 'SERVER-PUBLIC-KEY'
+   set interfaces wireguard wg0 peer ispgrid address 'SERVER-PUBLIC-ADDRESS'
+   set interfaces wireguard wg0 peer ispgrid port 'PORT'
+   set interfaces wireguard wg0 peer ispgrid allowed-ips 'SERVER-TUNNEL-IP/32'
+   set interfaces wireguard wg0 peer ispgrid persistent-keepalive '25'
+   commit
+   save
+   exit
+   ```
+3. Leave out the `/radius` and NAT lines: the panel prints the VyOS commands. In the panel, the NAS's **IP
+   address** is its tunnel address.
+
+With an L2TP install, ISPGrid gives no help for VyOS: set up the tunnel yourself. WireGuard is the easier path.
+
+### Add the NAS and print its commands
+
+1. **In the panel**, check the pools first, as for accel-ppp (section 10). You do not create them on the NAS: the
+   commands below do.
+2. Go to **Network, NAS** and click **Add NAS**: **Type** VyOS, the **IP address** the NAS sends RADIUS from,
+   **Generate a secret**, and leave **Require Message-Authenticator** on (the commands below make VyOS send it).
+   Save.
+3. Click **Setup** on the NAS's row and fill in the pool, the **NAS address for PPPoE** and both ports. The dialog
+   prints two blocks with your values filled in. Paste both in the VyOS console, in this order.
+
+This is what it prints, with this guide's example values. First, RADIUS:
+
+```
+configure
+set service pppoe-server authentication mode 'radius'
+set service pppoe-server authentication radius server RADIUS-SERVER-IP key 'THE-SECRET-OF-THIS-NAS-IN-ISPGRID'
+set service pppoe-server authentication radius nas-identifier 'office-nas'
+set service pppoe-server authentication radius nas-ip-address 'NAS-IP'
+set service pppoe-server authentication radius source-address 'NAS-IP'
+set service pppoe-server authentication radius accounting-interim-interval '300'
+set service pppoe-server authentication radius rate-limit enable
+set service pppoe-server authentication radius rate-limit vendor 'Mikrotik'
+set service pppoe-server authentication radius rate-limit attribute 'Mikrotik-Rate-Limit'
+set service pppoe-server authentication radius dynamic-author server 'NAS-IP'
+set service pppoe-server authentication radius dynamic-author port '3799'
+set service pppoe-server authentication radius dynamic-author key 'THE-SECRET-OF-THIS-NAS-IN-ISPGRID'
+set service pppoe-server authentication radius message-authenticator include-access-request
+set service pppoe-server authentication radius message-authenticator require-access-response
+commit
+save
+exit
+```
+
+The `rate-limit` lines make VyOS apply the speed ISPGrid sends: without them customers get no speed limit. The
+`dynamic-author` lines let **Disconnect** in the panel reach the NAS.
+
+Then PPPoE and NAT:
+
+```
+configure
+set service pppoe-server interface 'eth1'
+set service pppoe-server access-concentrator 'office-nas'
+set service pppoe-server gateway-address '10.255.255.1'
+set service pppoe-server client-ip-pool 'pppoe' range '10.50.1.2-10.50.1.254'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.0.2-10.0.0.255'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.1.0-10.0.1.255'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.2.0-10.0.2.255'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.3.0-10.0.3.255'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.4.0-10.0.4.255'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.5.0-10.0.5.255'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.6.0-10.0.6.255'
+set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.7.0-10.0.7.254'
+set service pppoe-server default-pool 'pppoe'
+set service pppoe-server name-server '8.8.8.8'
+set service pppoe-server name-server '1.1.1.1'
+set service pppoe-server mtu '1492'
+set service pppoe-server session-control 'disable'
+set nat source rule 100 source address '10.50.1.0/24'
+set nat source rule 100 outbound-interface name 'eth0'
+set nat source rule 100 translation address 'masquerade'
+set nat source rule 100 description 'ISPGrid: PPPoE customers'
+set nat source rule 101 source address '10.0.0.0/21'
+set nat source rule 101 protocol 'udp'
+set nat source rule 101 destination port '53'
+set nat source rule 101 outbound-interface name 'eth0'
+set nat source rule 101 translation address 'masquerade'
+set nat source rule 101 description 'ISPGrid: DNS for disabled customers'
+set nat destination rule 100 source address '10.0.0.0/21'
+set nat destination rule 100 protocol 'tcp'
+set nat destination rule 100 destination port '80'
+set nat destination rule 100 translation address 'RADIUS-SERVER-IP'
+set nat destination rule 100 translation port '8088'
+set nat destination rule 100 description 'ISPGrid: notice page'
+set nat source rule 102 destination address 'RADIUS-SERVER-IP'
+set nat source rule 102 protocol 'tcp'
+set nat source rule 102 destination port '8088'
+set nat source rule 102 translation address 'masquerade'
+set nat source rule 102 description 'ISPGrid: notice page replies'
+set interfaces ethernet eth0 ip adjust-mss '1452'
+commit
+save
+exit
+```
+
+**Change:** `RADIUS-SERVER-IP`, `NAS-IP` and `THE-SECRET-OF-THIS-NAS-IN-ISPGRID` as for accel-ppp, and the ports,
+pools and `10.255.255.1` to your own.
+
+- The pool names must match the panel's pool names exactly.
+- NAT rule 100 gives customers internet; rules 101, 102 and the destination rule let expired and disabled
+  customers reach only the notice page and DNS (section 5). Do not add a NAT rule for the disabled pool.
+- `adjust-mss` fixes the packet size for PPPoE customers. On a port that is not an ethernet port or one of its
+  VLANs, the panel prints a reminder to set it by hand instead.
+- If rules 100 to 102 are already used on your VyOS, change the numbers before you paste.
+
+### Static IPs
+
+A static IP from the panel works on VyOS too. A public block must be routed to the NAS by your upstream provider. A
+private block needs its own source NAT rule, like rule 100 with your block, for example
+`set nat source rule 110 source address '10.70.0.0/24'` plus the `outbound-interface` and `translation` lines.
+
+### Protect the NAS
+
+Allow SSH only from your office, and UDP port 3799 (**Disconnect**) only from the ISPGrid server.
+
+**Check:** as in section 9. If logins are refused and the NAS page shows "Requests are being dropped", the
+`message-authenticator` lines are missing.
+
 ## If something does not work
 
 | What you see | Why | What to do |
@@ -414,3 +784,5 @@ log.
 | An IPoE device sees a Hotspot login page | Its IP is not the one the panel gave the customer | Fix the IP; set up the message page (section 6) |
 | **Disconnect** in the panel does nothing | `/radius incoming` is off, or the firewall drops it | Sections 1 and 8 |
 | A Hotspot customer cannot log in on a second device | The Hotspot user profile allows one device | Section 7, step 3 |
+| Customers on accel-ppp or VyOS get no speed limit | The `[shaper]` lines (accel-ppp) or the `rate-limit` lines (VyOS) are missing | Sections 10 and 11 |
+| The NAS page says "Requests are being dropped" for an accel-ppp or VyOS NAS | The NAS does not send Message-Authenticator | Add the setting the badge names (sections 10 and 11) |

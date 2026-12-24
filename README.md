@@ -6,14 +6,14 @@
 </p>
 
 <p align="center">
-  FreeRADIUS and an operator panel for ISPs and WISPs that use MikroTik as their NAS.<br>
+  FreeRADIUS and an operator panel for ISPs and WISPs that use MikroTik as their NAS (accel-ppp and VyOS for PPPoE).<br>
   PPPoE, Hotspot and IPoE customers, plans, recharges and live sessions, set up on a fresh server with one command.
 </p>
 
 <p align="center">
   <a href="#screenshots">Screenshots</a> ·
   <a href="#install">Install</a> ·
-  <a href="SETUP.md">MikroTik setup</a> ·
+  <a href="SETUP.md">NAS setup</a> ·
   <a href="IMPORT.md">Import</a> ·
   <a href="WAHA.md">WhatsApp (WAHA)</a> ·
   <a href="#upgrade">Upgrade</a> ·
@@ -29,9 +29,10 @@
 > server or with a few customers, and read the release notes before you upgrade (the installer takes a backup before
 > it changes anything).
 
-ISPGrid installs FreeRADIUS, MariaDB and a web panel on one Ubuntu server. Your MikroTik NAS send their logins to it,
-and your staff manage customers in the panel. Every change in the panel is written to FreeRADIUS at once; when
-a customer who is online is changed, their session is disconnected so the change applies now.
+ISPGrid installs FreeRADIUS, MariaDB and a web panel on one Ubuntu server. Your NAS (MikroTik, or accel-ppp and
+VyOS for PPPoE) send their logins to it, and your staff manage customers in the panel. Every change in the panel is
+written to FreeRADIUS at once; when a customer who is online is changed, their session is disconnected so the change
+applies now.
 
 ## Features
 
@@ -121,6 +122,8 @@ The panel with made-up customers. Click a picture to see it full size.
   else (Debian and other distributions included).
 - Root access (`sudo`).
 - MikroTik NAS: RouterOS 7 (any connection type) or RouterOS 6 (LAN or L2TP/IPsec).
+- accel-ppp (tested 1.15) or VyOS (tested 2026.11 rolling) NAS, for PPPoE only: see
+  [SETUP.md, sections 10 and 11](SETUP.md#10-accel-ppp-pppoe).
 - Sizing: on a 2 vCPU, 2 GB test server, about 1,100 PPPoE logins per second were answered with none lost
   (2,000 customers logging in at once). Run `deploy/tests/radius_load_test.sh` as root on your own server to
   measure it; it creates its own test customers (`lt_00001` and up) and removes them when it ends.
@@ -159,7 +162,9 @@ Passkeys need the panel on HTTPS with a domain name (`--access=domain`); browser
 ## Connecting your NAS
 
 **[SETUP.md](SETUP.md)** walks through the whole MikroTik setup: RADIUS, PPPoE (pools, profile, server), NAT, the
-notice page for expired customers, IPoE, Hotspot and protecting the router. In short:
+notice page for expired customers, IPoE, Hotspot and protecting the router. For PPPoE on accel-ppp or VyOS, see
+[sections 10 and 11](SETUP.md#10-accel-ppp-pppoe): the **Setup** button on the NAS page prints their config. In
+short:
 
 | Mode | Use it when | What the installer sets up |
 |---|---|---|
