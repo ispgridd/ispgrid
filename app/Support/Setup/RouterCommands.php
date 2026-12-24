@@ -56,6 +56,25 @@ final class RouterCommands
     }
 
     /**
+     * The addresses poolRange() hands out, cut into runs that never leave one /24: accel-ppp's pool lines
+     * (`a.b.c.x-y`) only change the last octet.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function poolChunks(Ipv4Block $block): array
+    {
+        $range = Ipv4Block::parse(self::poolRange($block)) ?? $block;
+        $runs = [];
+
+        for ($start = $range->first; $start <= $range->last; $start = $end + 1) {
+            $end = min($range->last, $start | 0xFF);
+            $runs[] = [long2ip($start), long2ip($end)];
+        }
+
+        return $runs;
+    }
+
+    /**
      * The NAS's own address for PPPoE (the PPP profile's local address), outside the pool: the subnet's first host.
      */
     public static function localAddress(Ipv4Block $block): ?string
