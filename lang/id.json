@@ -598,6 +598,8 @@
     "The customer already has this status.": "Pelanggan sudah berstatus ini.",
     "The customer is Active now.": "Pelanggan sekarang Aktif.",
     "The customer is not online.": "Pelanggan tidak online.",
+    "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "Pool pelanggan paling besar /16 (65.536 alamat) di accel-ppp dan VyOS.",
+    "The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "Pool nonaktif paling besar /16 (65.536 alamat) di accel-ppp dan VyOS.",
     "The expiry changed meanwhile (another recharge or an edit). The new expiry is filled in from it: check it and save again.": "Masa aktif berubah sementara itu (isi ulang lain atau pengeditan). Masa aktif baru sudah diisi dari situ: periksa lalu simpan lagi.",
     "The expiry must be in the future.": "Masa aktif harus di masa depan.",
     "The file has more than :max rows. Split it into smaller files.": "File memiliki lebih dari :max baris. Pecah menjadi file yang lebih kecil.",

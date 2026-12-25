@@ -46,6 +46,9 @@ new #[Title('NAS')] class extends Component
     /** The accel-ppp or VyOS router the Setup dialog prints config for. Nothing typed in that dialog is saved. */
     public ?int $setupId = null;
 
+    /** @var array{id: ?int, router: ?Nas}|null */
+    private ?array $setupLookup = null;
+
     public function mount(): void
     {
         $this->authorizeAccess();
@@ -323,12 +326,16 @@ new #[Title('NAS')] class extends Component
 
     /**
      * The live router the Setup dialog is for, only while this user may edit it: the config holds its secret, and the
-     * dialog renders again on every keystroke.
+     * dialog renders again on every keystroke. Looked up once per request (every config computed asks for it);
+     * private, so it is never sent to the browser and starts empty on the next request.
      */
     protected function setupRouter(): ?Nas
     {
-        $router = $this->setupId === null ? null : Nas::query()->find($this->setupId);
+        if ($this->setupLookup === null || $this->setupLookup['id'] !== $this->setupId) {
+            $router = $this->setupId === null ? null : Nas::query()->find($this->setupId);
+            $this->setupLookup = ['id' => $this->setupId, 'router' => $router !== null && Gate::allows('update', $router) ? $router : null];
+        }
 
-        return $router !== null && Gate::allows('update', $router) ? $router : null;
+        return $this->setupLookup['router'];
     }
 };

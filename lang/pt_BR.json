@@ -598,6 +598,8 @@
     "The customer already has this status.": "O cliente já tem este status.",
     "The customer is Active now.": "O cliente agora está Ativo.",
     "The customer is not online.": "O cliente não está online.",
+    "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "O pool dos clientes pode ser no máximo um /16 (65.536 endereços) no accel-ppp e no VyOS.",
+    "The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "O pool de desativados pode ser no máximo um /16 (65.536 endereços) no accel-ppp e no VyOS.",
     "The expiry changed meanwhile (another recharge or an edit). The new expiry is filled in from it: check it and save again.": "A expiração mudou nesse meio tempo (outra recarga ou uma edição). A nova expiração foi preenchida a partir dela: confira e salve novamente.",
     "The expiry must be in the future.": "A expiração precisa estar no futuro.",
     "The file has more than :max rows. Split it into smaller files.": "O arquivo tem mais de :max linhas. Divida-o em arquivos menores.",

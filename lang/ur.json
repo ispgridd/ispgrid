@@ -598,6 +598,8 @@
     "The customer already has this status.": "کسٹمر کا اسٹیٹس پہلے ہی یہی ہے۔",
     "The customer is Active now.": "کسٹمر اب فعال ہے۔",
     "The customer is not online.": "کسٹمر آن لائن نہیں۔",
+    "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "accel-ppp اور VyOS پر کسٹمرز کا پول زیادہ سے زیادہ /16 (65,536 ایڈریس) ہو سکتا ہے۔",
+    "The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "accel-ppp اور VyOS پر بند کسٹمرز کا پول زیادہ سے زیادہ /16 (65,536 ایڈریس) ہو سکتا ہے۔",
     "The expiry changed meanwhile (another recharge or an edit). The new expiry is filled in from it: check it and save again.": "اسی دوران میعاد بدل گئی (کوئی اور ری چارج یا ترمیم)۔ نئی میعاد اسی سے بھر دی گئی ہے: چیک کریں اور دوبارہ محفوظ کریں۔",
     "The expiry must be in the future.": "میعاد مستقبل میں ہونی چاہیے۔",
     "The file has more than :max rows. Split it into smaller files.": "فائل میں :max سے زیادہ قطاریں ہیں۔ اسے چھوٹی فائلوں میں تقسیم کریں۔",

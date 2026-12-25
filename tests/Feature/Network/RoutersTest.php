@@ -315,7 +315,52 @@ it('holds the config back, with the reason, while the pools would clash on the N
     'overlapping pools' => [['disabled_range' => '10.10.3.0/24'], "The disabled pool cannot share addresses with the customers' pool."],
     'NAS address in the disabled pool' => [['gateway' => '172.16.250.9'], 'The NAS address cannot be one the pools hand out.'],
     'one name for both pools' => [['disabled_pool_name' => 'pppoe_pool'], 'The two pools need different names.'],
+    'a customers\' pool over a /16' => [['pool_range' => '10.0.0.0/15'], "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS."],
+    'a customers\' range of 65,537 addresses' => [['pool_range' => '10.0.0.0-10.1.0.0', 'gateway' => '10.255.255.1'], "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS."],
+    'a disabled pool over a /16' => [['disabled_range' => '100.64.0.0/15'], 'The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.'],
 ]);
+
+it('prints the config for a pool of exactly a /16', function () {
+    $router = Nas::factory()->accelPpp()->create(['shortname' => 'accel-1', 'nasname' => '10.0.0.2', 'secret' => 'Secret12345']);
+
+    Livewire::test('pages::network.routers')->call('openSetup', $router->id)
+        ->set('pool_name', 'pppoe_pool')->set('pool_range', '10.0.0.0/16')
+        ->set('disabled_pool_name', 'disabled_pool')->set('disabled_range', '100.64.0.0/16')
+        ->set('pppoe_interface', 'ens19')->set('internet_interface', 'ens18')
+        ->assertSee('dae-server=')->assertSee('10.0.255.0-254,name=pppoe_pool');
+});
+
+it('lists every missing field even when two labels translate alike', function () {
+    app('translator')->addLines(["*.customers' pool" => 'Pool', '*.disabled pool' => 'Pool'], 'en');
+    $router = Nas::factory()->accelPpp()->create(['secret' => 'Secret12345']);
+
+    $page = Livewire::test('pages::network.routers')->call('openSetup', $router->id);
+
+    expect(array_count_values($page->instance()->setupMissing)['Pool'] ?? 0)->toBe(2);
+});
+
+it("looks the Setup dialog's NAS up once per request", function () {
+    $router = Nas::factory()->accelPpp()->create(['secret' => 'Secret12345']);
+    $page = Livewire::test('pages::network.routers')->call('openSetup', $router->id)
+        ->set('disabled_pool_name', 'disabled_pool')->set('pool_range', '10.10.0.0/22')->set('disabled_range', '172.16.250.0/24')
+        ->set('pppoe_interface', 'ens19');
+
+    DB::enableQueryLog();
+    $page->set('internet_interface', 'ens18')->assertSee('dae-server=');
+    $lookups = collect(DB::getQueryLog())->filter(fn (array $query): bool => preg_match('/from `nas` where `nas`.`id` = \?/', $query['query']) === 1);
+    DB::disableQueryLog();
+
+    expect($lookups)->toHaveCount(1);
+});
+
+it('shows no config once the NAS is deleted elsewhere', function () {
+    $router = Nas::factory()->accelPpp()->create(['secret' => 'Secret12345']);
+    $page = Livewire::test('pages::network.routers')->call('openSetup', $router->id);
+
+    $router->delete();
+
+    $page->set('pool_range', '10.10.0.0/22')->assertSee('Save the NAS first to see its config.')->assertDontSee('Secret12345');
+});
 
 it('prints the VyOS RADIUS and PPPoE commands for a VyOS router', function () {
     AppSetting::put(FirstRunSetup::RADIUS_IP, '10.0.0.10');

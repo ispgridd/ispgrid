@@ -598,6 +598,8 @@
     "The customer already has this status.": "গ্রাহকের আগে থেকেই এই স্ট্যাটাস আছে।",
     "The customer is Active now.": "গ্রাহক এখন সক্রিয়।",
     "The customer is not online.": "গ্রাহক অনলাইনে নেই।",
+    "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "accel-ppp ও VyOS-এ গ্রাহকদের পুল সর্বোচ্চ /16 (65,536টি অ্যাড্রেস) হতে পারে।",
+    "The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "accel-ppp ও VyOS-এ বন্ধ পুল সর্বোচ্চ /16 (65,536টি অ্যাড্রেস) হতে পারে।",
     "The expiry changed meanwhile (another recharge or an edit). The new expiry is filled in from it: check it and save again.": "এর মধ্যে মেয়াদ বদলে গেছে (অন্য রিচার্জ বা এডিট)। নতুন মেয়াদ সেখান থেকে বসানো হয়েছে: দেখে আবার সেভ করুন।",
     "The expiry must be in the future.": "মেয়াদ অবশ্যই ভবিষ্যতের হতে হবে।",
     "The file has more than :max rows. Split it into smaller files.": "ফাইলে :maxটির বেশি সারি আছে। এটিকে ছোট ছোট ফাইলে ভাগ করুন।",

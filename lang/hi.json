@@ -598,6 +598,8 @@
     "The customer already has this status.": "ग्राहक की स्थिति पहले से यही है।",
     "The customer is Active now.": "ग्राहक अब सक्रिय है।",
     "The customer is not online.": "ग्राहक ऑनलाइन नहीं है।",
+    "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "accel-ppp और VyOS पर ग्राहकों का पूल ज़्यादा से ज़्यादा /16 (65,536 पते) हो सकता है।",
+    "The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "accel-ppp और VyOS पर बंद ग्राहकों का पूल ज़्यादा से ज़्यादा /16 (65,536 पते) हो सकता है।",
     "The expiry changed meanwhile (another recharge or an edit). The new expiry is filled in from it: check it and save again.": "इसी बीच एक्सपायरी बदल गई (दूसरा रिचार्ज या बदलाव)। नई एक्सपायरी उसी से भरी गई है: जाँचें और फिर सेव करें।",
     "The expiry must be in the future.": "एक्सपायरी भविष्य की होनी चाहिए।",
     "The file has more than :max rows. Split it into smaller files.": "फ़ाइल में :max से ज़्यादा पंक्तियाँ हैं। इसे छोटी फ़ाइलों में बाँटें।",

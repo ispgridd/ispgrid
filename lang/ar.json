@@ -598,6 +598,8 @@
     "The customer already has this status.": "المشترك على هذه الحالة بالفعل.",
     "The customer is Active now.": "المشترك نشط الآن.",
     "The customer is not online.": "المشترك غير متصل.",
+    "The customers' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "يمكن أن يكون مجمع المشتركين /16 على الأكثر (65,536 عنوانًا) على accel-ppp وVyOS.",
+    "The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.": "يمكن أن يكون مجمع المعطّلين /16 على الأكثر (65,536 عنوانًا) على accel-ppp وVyOS.",
     "The expiry changed meanwhile (another recharge or an edit). The new expiry is filled in from it: check it and save again.": "تغيّر تاريخ الانتهاء في هذه الأثناء (شحن آخر أو تعديل). عُبّئ تاريخ الانتهاء الجديد منه: تحقق منه واحفظ مجددًا.",
     "The expiry must be in the future.": "يجب أن يكون تاريخ الانتهاء في المستقبل.",
     "The file has more than :max rows. Split it into smaller files.": "الملف فيه أكثر من :max صف. قسّمه إلى ملفات أصغر.",

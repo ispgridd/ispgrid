@@ -26,6 +26,9 @@ trait BuildsRouterSetup
     /** An interface name the commands can take without quotes. */
     protected const INTERFACE_NAME = '/^[A-Za-z0-9_.-]{1,64}$/D';
 
+    /** The most addresses a pool may hold on accel-ppp and VyOS (a /16): one config line per /24 of it. */
+    protected const MAX_POOL_SIZE = 65536;
+
     public string $pool_name = 'pppoe_pool';
 
     public string $pool_range = '';
@@ -116,25 +119,34 @@ trait BuildsRouterSetup
     }
 
     /**
-     * The fields the accel-ppp and VyOS config still waits for, by label: empty once every one is valid.
+     * The fields the accel-ppp and VyOS config still waits for, by label: empty once every one is valid. Decided by
+     * field, so two labels that translate alike still list both.
      *
      * @return list<string>
      */
     #[Computed]
     public function setupMissing(): array
     {
-        return array_keys(array_filter([
-            __('customers\' pool') => $this->poolBlock === null || preg_match(self::POOL_NAME, trim($this->pool_name)) !== 1,
-            __('disabled pool') => $this->disabledBlock === null || preg_match(self::POOL_NAME, trim($this->disabled_pool_name)) !== 1,
-            __('NAS address for PPPoE') => $this->pppoeGateway === null,
-            __('customers\' port') => preg_match(self::INTERFACE_NAME, trim($this->pppoe_interface)) !== 1,
-            __('internet port') => preg_match(self::INTERFACE_NAME, trim($this->internet_interface)) !== 1,
-        ]));
+        $waiting = array_filter([
+            'pool' => $this->poolBlock === null || preg_match(self::POOL_NAME, trim($this->pool_name)) !== 1,
+            'disabled' => $this->disabledBlock === null || preg_match(self::POOL_NAME, trim($this->disabled_pool_name)) !== 1,
+            'gateway' => $this->pppoeGateway === null,
+            'pppoe_interface' => preg_match(self::INTERFACE_NAME, trim($this->pppoe_interface)) !== 1,
+            'internet_interface' => preg_match(self::INTERFACE_NAME, trim($this->internet_interface)) !== 1,
+        ]);
+
+        return array_values(array_intersect_key([
+            'pool' => __('customers\' pool'),
+            'disabled' => __('disabled pool'),
+            'gateway' => __('NAS address for PPPoE'),
+            'pppoe_interface' => __('customers\' port'),
+            'internet_interface' => __('internet port'),
+        ], $waiting));
     }
 
     /**
-     * Why the pools as typed would clash on the NAS (as the setup page's Save refuses them), so the config waits:
-     * empty once they don't.
+     * Why the pools as typed would clash on the NAS (as the setup page's Save refuses them) or are too big for the
+     * accel-ppp and VyOS config, so the config waits: empty once they are fine.
      *
      * @return list<string>
      */
@@ -142,6 +154,14 @@ trait BuildsRouterSetup
     public function setupProblems(): array
     {
         $problems = [];
+
+        if ($this->poolBlock !== null && $this->poolBlock->size() > self::MAX_POOL_SIZE) {
+            $problems[] = __('The customers\' pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.');
+        }
+
+        if ($this->disabledBlock !== null && $this->disabledBlock->size() > self::MAX_POOL_SIZE) {
+            $problems[] = __('The disabled pool can be at most a /16 (65,536 addresses) on accel-ppp and VyOS.');
+        }
 
         if ($this->poolBlock !== null && $this->disabledBlock !== null && $this->poolBlock->overlaps($this->disabledBlock)) {
             $problems[] = __('The disabled pool cannot share addresses with the customers\' pool.');
