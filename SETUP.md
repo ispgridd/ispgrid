@@ -617,8 +617,9 @@ systemctl restart accel-ppp
 ```
 
 These make the log folder accel-ppp writes to, turn on IP forwarding, add a small `ispgrid-nftables` service
-that loads only `/etc/ispgrid.nft` now and at every boot, and restart accel-ppp. Your other firewall rules (ufw, Docker, fail2ban) stay as they are: do not
-enable the stock `nftables` service for these rules, because its `/etc/nftables.conf` starts with `flush ruleset`.
+that loads only `/etc/ispgrid.nft` now and at every boot, and restart accel-ppp. Your other firewall rules (ufw,
+Docker, fail2ban) stay as they are: do not enable the stock `nftables` service for these rules, because its
+`/etc/nftables.conf` starts with `flush ruleset`.
 The `ip_nonlocal_bind` line lets accel-ppp open its **Disconnect** port when it starts before a WireGuard tunnel
 has brought up the NAS's address. Restarting accel-ppp drops every customer online on this NAS: on a live NAS, do
 it at a quiet time.
@@ -630,6 +631,13 @@ customer's connection itself. A public block must be routed to the NAS by your u
 needs a NAT rule: add a line like the pool's to the `postrouting` chain of `ispgrid.nft`, for example
 `ip saddr 10.70.0.0/24 oifname "eth0" masquerade`, run `systemctl restart ispgrid-nftables`, and add it again
 whenever you paste a new file from the panel.
+
+### NAS behind NAT
+
+If the NAS reaches the ISPGrid server through NAT, so its RADIUS packets leave with another address, put the address
+ISPGrid sees in the NAS's **IP address** field. The config prints that address in `bind=` and `dae-server=` too, and
+those two need the NAS's own address: change them before you save the file. Forward UDP port 3799 from the address
+ISPGrid sees to the NAS, or **Disconnect** in the panel cannot reach it.
 
 ### Protect the NAS
 
@@ -768,11 +776,31 @@ pools and `10.255.255.1` to your own.
   VLANs, the panel prints a reminder to set it by hand instead.
 - If rules 100 to 102 are already used on your VyOS, change the numbers before you paste.
 
+### Pasting again
+
+After you change a pool or a port in the dialog, paste the PPPoE block again:
+
+- Each pool is deleted and set again in the same commit, so the new ranges replace the old ones instead of being
+  added to them. On a new NAS the `delete` lines print `Nothing to delete`. That is expected.
+- A pool you renamed in the panel stays on the NAS under its old name. Remove it by hand with
+  `delete service pppoe-server client-ip-pool 'OLD-NAME'`, then `commit` and `save`.
+- VyOS takes only letters, digits, `-` and `_` in the access concentrator name, so ISPGrid prints the NAS name with
+  every other character changed to `-` (`Main NAS` becomes `Main-NAS`). RADIUS still gets the real name.
+- Every commit that changes the PPPoE server restarts it, which drops every customer online on this NAS until their
+  routers dial again. A paste that changes nothing restarts nothing. On a live NAS, do it at a quiet time.
+
 ### Static IPs
 
 A static IP from the panel works on VyOS too. A public block must be routed to the NAS by your upstream provider. A
 private block needs its own source NAT rule, like rule 100 with your block, for example
 `set nat source rule 110 source address '10.70.0.0/24'` plus the `outbound-interface` and `translation` lines.
+
+### NAS behind NAT
+
+If the NAS reaches the ISPGrid server through NAT, so its RADIUS packets leave with another address, put the address
+ISPGrid sees in the NAS's **IP address** field. The RADIUS block prints that address in `source-address` and
+`dynamic-author server` too, and those two need the NAS's own address: change them before you paste. Forward UDP
+port 3799 from the address ISPGrid sees to the NAS, or **Disconnect** in the panel cannot reach it.
 
 ### Protect the NAS
 

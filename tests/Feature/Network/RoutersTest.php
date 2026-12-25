@@ -418,3 +418,24 @@ it('takes Message-Authenticator from the RouterOS version again when the NAS goe
 
     expect($router->fresh())->type->toBe('mikrotik')->require_message_auth->toBeFalse();
 });
+
+it('says what pasting the config does to a running NAS', function (string $state, array $notes, string $otherNote) {
+    $router = Nas::factory()->{$state}()->create(['shortname' => 'nas-1', 'nasname' => '10.0.0.2', 'secret' => 'Secret12345']);
+    $page = Livewire::test('pages::network.routers')->call('openSetup', $router->id)
+        ->set('disabled_pool_name', 'disabled_pool')->set('pool_range', '10.10.0.0/22')->set('disabled_range', '172.16.250.0/24')
+        ->set('pppoe_interface', 'eth1')->set('internet_interface', 'eth0');
+
+    foreach ($notes as $note) {
+        $page->assertSee($note);
+    }
+
+    $page->assertDontSee($otherNote);
+})->with([
+    'accel-ppp' => ['accelPpp', ['The last command restarts accel-ppp, which drops the customers online on this NAS. Their routers dial again.'],
+        'A commit that changes the PPPoE server restarts it'],
+    'VyOS' => ['vyos', [
+        'A commit that changes the PPPoE server restarts it, which drops the customers online on this NAS. Their routers dial again.',
+        'These commands use NAT source rules 100 to 102 and destination rule 100. If the NAS already has rules with those numbers, change the numbers before pasting.',
+        'On a new NAS the delete lines print "Nothing to delete". That is expected.',
+    ], 'The last command restarts accel-ppp'],
+]);
