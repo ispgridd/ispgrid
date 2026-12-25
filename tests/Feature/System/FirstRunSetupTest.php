@@ -16,6 +16,7 @@ use App\Support\Setup\RouterCommands;
 use Database\Seeders\AppSettingSeeder;
 use Database\Seeders\RadiusSettingSeeder;
 use Illuminate\Support\Facades\Process;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -303,6 +304,23 @@ it('adds a VyOS NAS without a RouterOS version and shows its RADIUS commands', f
         ->assertDontSee('/radius add');
 
     expect(Nas::query()->sole())->type->toBe('vyos')->routeros_version->toBeNull()->require_message_auth->toBeTrue();
+});
+
+it('does not let the browser pick which NAS the setup prints, since its config holds the secret', function () {
+    $nas = Nas::factory()->vyos()->create();
+
+    expect(fn () => Livewire::test('pages::system.setup')->set('nasId', $nas->id))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+});
+
+it('prints no NAS config, which holds the secret, for staff who may not edit NAS', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
+    $nas = Nas::factory()->vyos()->create(['secret' => 'Secret12345']);
+    session()->put('setup_progress.nas', $nas->id);
+    $this->actingAs(staffLacking(Permission::ManageNas));
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')
+        ->assertDontSee('Secret12345');
 });
 
 it('refuses # in a VyOS secret on the setup page too', function () {

@@ -2,7 +2,7 @@
 @if ($this->accelConfig !== null)
     <x-ui.text>{{ __('Save this as /etc/accel-ppp.conf on the NAS:') }}</x-ui.text>
     <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ $this->accelConfig }}</pre>
-    <x-ui.text>{{ __('Save this as /etc/nftables.d/ispgrid.nft:') }}</x-ui.text>
+    <x-ui.text>{{ __('Save this as /etc/ispgrid.nft:') }}</x-ui.text>
     <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ $this->accelNftables }}</pre>
     <x-ui.text>{{ __('Then run as root on the NAS:') }}</x-ui.text>
     <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->accelHostCommands) }}</pre>

@@ -2249,7 +2249,6 @@
     "disabled pool": "pool nonaktif",
     "internet port": "port internet",
     "Save this as /etc/accel-ppp.conf on the NAS:": "Simpan ini sebagai /etc/accel-ppp.conf di NAS:",
-    "Save this as /etc/nftables.d/ispgrid.nft:": "Simpan ini sebagai /etc/nftables.d/ispgrid.nft:",
     "Then run as root on the NAS:": "Lalu jalankan sebagai root di NAS:",
     "Customers' IP addresses": "Alamat IP pelanggan",
     "Customers' pool name": "Nama pool pelanggan",
@@ -2264,5 +2263,7 @@
     "Address lists work on MikroTik only. :types NAS ignore them.": "Address list hanya berlaku di MikroTik. NAS :types mengabaikannya.",
     ":service works on MikroTik only. This customer's NAS is :type.": ":service hanya berlaku di MikroTik. NAS pelanggan ini adalah :type.",
     "On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached. Resets and time slots still end the session on time.": "Di NAS :types batas data atau kecepatan fair usage berlaku saat pelanggan login berikutnya, bukan saat batas tercapai. Reset dan slot waktu tetap mengakhiri sesi tepat waktu.",
-    "accel-ppp and VyOS read # as the start of a comment. Use another symbol.": "accel-ppp dan VyOS membaca # sebagai awal komentar. Gunakan simbol lain."
+    "accel-ppp and VyOS read # as the start of a comment. Use another symbol.": "accel-ppp dan VyOS membaca # sebagai awal komentar. Gunakan simbol lain.",
+    "The two pools need different names.": "Kedua pool harus punya nama yang berbeda.",
+    "Save this as /etc/ispgrid.nft:": "Simpan ini sebagai /etc/ispgrid.nft:"
 }

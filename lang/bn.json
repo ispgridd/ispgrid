@@ -2249,7 +2249,6 @@
     "disabled pool": "বন্ধ পুল",
     "internet port": "ইন্টারনেট পোর্ট",
     "Save this as /etc/accel-ppp.conf on the NAS:": "এটি NAS-এ /etc/accel-ppp.conf হিসেবে সেভ করুন:",
-    "Save this as /etc/nftables.d/ispgrid.nft:": "এটি /etc/nftables.d/ispgrid.nft হিসেবে সেভ করুন:",
     "Then run as root on the NAS:": "তারপর NAS-এ root হিসেবে চালান:",
     "Customers' IP addresses": "গ্রাহকদের IP অ্যাড্রেস",
     "Customers' pool name": "গ্রাহকদের পুলের নাম",
@@ -2264,5 +2263,7 @@
     "Address lists work on MikroTik only. :types NAS ignore them.": "অ্যাড্রেস লিস্ট শুধু MikroTik-এ কাজ করে। :types NAS এগুলো উপেক্ষা করে।",
     ":service works on MikroTik only. This customer's NAS is :type.": ":service শুধু MikroTik-এ কাজ করে। এই গ্রাহকের NAS হলো :type।",
     "On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached. Resets and time slots still end the session on time.": ":types NAS-এ ডেটা লিমিট বা ফেয়ার ইউসেজ স্পিড গ্রাহকের পরের লগইনে কার্যকর হয়, লিমিটে পৌঁছানোর সাথে সাথে নয়। রিসেট আর টাইম স্লট তবুও সেশন সময়মতো শেষ করে।",
-    "accel-ppp and VyOS read # as the start of a comment. Use another symbol.": "accel-ppp আর VyOS # কে কমেন্টের শুরু হিসেবে পড়ে। অন্য কোনো চিহ্ন ব্যবহার করুন।"
+    "accel-ppp and VyOS read # as the start of a comment. Use another symbol.": "accel-ppp আর VyOS # কে কমেন্টের শুরু হিসেবে পড়ে। অন্য কোনো চিহ্ন ব্যবহার করুন।",
+    "The two pools need different names.": "দুটি পুলের নাম আলাদা হতে হবে।",
+    "Save this as /etc/ispgrid.nft:": "এটি /etc/ispgrid.nft হিসেবে সেভ করুন:"
 }

@@ -301,6 +301,22 @@ it('prints the accel-ppp config for the router with the pool names filled in', f
     Process::assertNothingRan();
 });
 
+it('holds the config back, with the reason, while the pools would clash on the NAS', function (array $fields, string $reason) {
+    $router = Nas::factory()->accelPpp()->create(['shortname' => 'accel-1', 'nasname' => '10.0.0.2', 'secret' => 'Secret12345']);
+    $page = Livewire::test('pages::network.routers')->call('openSetup', $router->id);
+
+    foreach ($fields + ['pool_name' => 'pppoe_pool', 'pool_range' => '10.10.0.0/22', 'disabled_pool_name' => 'disabled_pool',
+        'disabled_range' => '172.16.250.0/24', 'pppoe_interface' => 'ens19', 'internet_interface' => 'ens18'] as $field => $value) {
+        $page->set($field, $value);
+    }
+
+    $page->assertSee($reason)->assertDontSee('dae-server=');
+})->with([
+    'overlapping pools' => [['disabled_range' => '10.10.3.0/24'], "The disabled pool cannot share addresses with the customers' pool."],
+    'NAS address in the disabled pool' => [['gateway' => '172.16.250.9'], 'The NAS address cannot be one the pools hand out.'],
+    'one name for both pools' => [['disabled_pool_name' => 'pppoe_pool'], 'The two pools need different names.'],
+]);
+
 it('prints the VyOS RADIUS and PPPoE commands for a VyOS router', function () {
     AppSetting::put(FirstRunSetup::RADIUS_IP, '10.0.0.10');
     $this->seed(RadiusSettingSeeder::class);

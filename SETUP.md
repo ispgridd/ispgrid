@@ -478,7 +478,7 @@ the easier path.
    Nothing you type there is saved, and ISPGrid does not connect to the NAS. On a fresh install, the setup page does
    the same for your first NAS.
 4. **On the NAS, as root:** put the first block into `/etc/accel-ppp.conf` (keep a copy of the old one), the
-   second into `/etc/nftables.d/ispgrid.nft`, and run the commands of the third.
+   second into `/etc/ispgrid.nft`, and run the commands of the third.
 
 This is what it prints, with this guide's example values:
 
@@ -517,6 +517,7 @@ lcp-echo-failure=3
 [pppoe]
 interface=eth1
 ac-name=office-nas
+ip-pool=pppoe
 
 [dns]
 dns1=8.8.8.8
@@ -572,7 +573,8 @@ telnet=127.0.0.1:2000
 `10.255.255.1` to your own.
 
 Keep the `[shaper]` lines when you edit the file: without them accel-ppp ignores the speed ISPGrid sends, and
-customers get no speed limit. The `[ip-pool]` names must match the panel's pool names exactly.
+customers get no speed limit. The `[ip-pool]` names must match the panel's pool names exactly. A customer whose plan
+and account have no pool gets an address from the `ip-pool=` pool under `[pppoe]`.
 
 ```
 table ip ispgrid {}
@@ -604,23 +606,28 @@ rule for the disabled pool. The first two lines let you load the file again afte
 rules.
 
 ```bash
-echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/90-ispgrid.conf
+printf 'net.ipv4.ip_forward=1\nnet.ipv4.ip_nonlocal_bind=1\n' > /etc/sysctl.d/90-ispgrid.conf
 sysctl --system
-mkdir -p /etc/nftables.d
-grep -q 'nftables.d' /etc/nftables.conf || echo 'include "/etc/nftables.d/*.nft"' >> /etc/nftables.conf
-systemctl enable --now nftables
-nft -f /etc/nftables.d/ispgrid.nft
+printf '%s\n' '[Unit]' 'Description=ISPGrid NAT rules for PPPoE customers' 'Before=accel-ppp.service' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=/usr/sbin/nft -f /etc/ispgrid.nft' 'ExecStop=-/usr/sbin/nft delete table ip ispgrid' '[Install]' 'WantedBy=multi-user.target' > /etc/systemd/system/ispgrid-nftables.service
+systemctl daemon-reload
+systemctl enable ispgrid-nftables
+systemctl restart ispgrid-nftables
 systemctl restart accel-ppp
 ```
 
-These turn on IP forwarding, load the rules now and at every boot, and restart accel-ppp.
+These turn on IP forwarding, add a small `ispgrid-nftables` service that loads only `/etc/ispgrid.nft` now and at
+every boot, and restart accel-ppp. Your other firewall rules (ufw, Docker, fail2ban) stay as they are: do not
+enable the stock `nftables` service for these rules, because its `/etc/nftables.conf` starts with `flush ruleset`.
+The `ip_nonlocal_bind` line lets accel-ppp open its **Disconnect** port when it starts before a WireGuard tunnel
+has brought up the NAS's address. Restarting accel-ppp drops every customer online on this NAS: on a live NAS, do
+it at a quiet time.
 
 ### Static IPs
 
 A static IP from the panel works on accel-ppp too, also outside the NAS's pools: accel-ppp adds the route to the
 customer's connection itself. A public block must be routed to the NAS by your upstream provider. A private block
 needs a NAT rule: add a line like the pool's to the `postrouting` chain of `ispgrid.nft`, for example
-`ip saddr 10.70.0.0/24 oifname "eth0" masquerade`, run `nft -f /etc/nftables.d/ispgrid.nft`, and add it again
+`ip saddr 10.70.0.0/24 oifname "eth0" masquerade`, run `systemctl restart ispgrid-nftables`, and add it again
 whenever you paste a new file from the panel.
 
 ### Protect the NAS

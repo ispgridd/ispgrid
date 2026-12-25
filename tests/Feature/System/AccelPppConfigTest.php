@@ -51,6 +51,10 @@ it('lists both pools by name, one line per run', function () {
         ->toContain("gw-ip-address=10.10.0.1\nattr=Framed-Pool\n10.10.0.2-255,name=pppoe_pool\n10.10.1.0-255,name=pppoe_pool\n10.10.2.0-255,name=pppoe_pool\n10.10.3.0-254,name=pppoe_pool\n172.16.250.2-254,name=disabled_pool\n");
 });
 
+it('hands customers without a Framed-Pool an address from the customers\' pool, as a MikroTik profile does', function () {
+    expect(AccelPppConfig::file(accelSetup()))->toContain("[pppoe]\ninterface=ens19.101\nac-name=accel-1\nip-pool=pppoe_pool\n");
+});
+
 it('gives customers NAT and MSS clamping, and disabled customers only the notice page and DNS, with its replies on every install', function () {
     $rules = AccelPppConfig::nftables(accelSetup());
 
@@ -61,4 +65,18 @@ it('gives customers NAT and MSS clamping, and disabled customers only the notice
         ->toContain('ip saddr 172.16.250.0/24 udp dport 53 oifname "ens18" masquerade')
         ->toContain('tcp flags syn tcp option maxseg size set rt mtu')
         ->toContain('ip daddr 10.0.0.10 tcp dport 8088 masquerade');
+});
+
+it('loads its rules through a unit of its own, so the NAS keeps its other firewall rules', function () {
+    expect(implode("\n", AccelPppConfig::hostCommands()))
+        ->toContain('ExecStart=/usr/sbin/nft -f /etc/ispgrid.nft')
+        ->toContain('> /etc/systemd/system/ispgrid-nftables.service')
+        ->toContain("systemctl daemon-reload\nsystemctl enable ispgrid-nftables\nsystemctl restart ispgrid-nftables\nsystemctl restart accel-ppp")
+        ->not->toContain('nftables.conf')
+        ->not->toContain('enable --now nftables');
+});
+
+it('lets accel-ppp listen for Disconnect even before a tunnel brings the NAS address up', function () {
+    expect(AccelPppConfig::hostCommands())
+        ->toContain("printf 'net.ipv4.ip_forward=1\\nnet.ipv4.ip_nonlocal_bind=1\\n' > /etc/sysctl.d/90-ispgrid.conf");
 });

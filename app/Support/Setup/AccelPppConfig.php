@@ -49,6 +49,8 @@ final class AccelPppConfig
             '[pppoe]',
             "interface={$setup->pppoeInterface}",
             "ac-name={$router->shortname}",
+            // A plan or customer without a Framed-Pool takes this pool, as from a MikroTik profile's remote-address.
+            "ip-pool={$setup->poolName}",
             '',
             '[dns]',
             'dns1=8.8.8.8',
@@ -94,7 +96,7 @@ final class AccelPppConfig
     }
 
     /**
-     * /etc/nftables.d/ispgrid.nft: NAT for customers out of the internet interface, MSS clamping on the PPPoE links,
+     * /etc/ispgrid.nft: NAT for customers out of the internet interface, MSS clamping on the PPPoE links,
      * and for disabled customers only the notice page and DNS (as RouterCommands::disabledCustomers). The notice
      * page's requests leave with the NAS's own address on every install: a WireGuard tunnel drops any other source,
      * and a server on the LAN would answer past the NAS. The first two lines let the file be loaded again without
@@ -131,20 +133,26 @@ final class AccelPppConfig
     }
 
     /**
-     * Run as root on the NAS after saving both files: forwarding, the nftables include that survives a reboot,
-     * the rules themselves, then accel-ppp with its new config.
+     * Run as root on the NAS after saving both files. Forwarding; non-local bind, because accel-ppp binds its
+     * Disconnect port (dae-server) to the NAS address once at start, which a WireGuard tunnel may not have brought up
+     * yet. Then a unit of its own that loads only ispgrid.nft at every boot: nftables.service would load the stock
+     * /etc/nftables.conf, whose `flush ruleset` wipes ufw's, Docker's or fail2ban's rules. Last, the rules and accel-ppp.
      *
      * @return list<string>
      */
     public static function hostCommands(): array
     {
+        $unit = ['[Unit]', 'Description=ISPGrid NAT rules for PPPoE customers', 'Before=accel-ppp.service', '[Service]',
+            'Type=oneshot', 'RemainAfterExit=yes', 'ExecStart=/usr/sbin/nft -f /etc/ispgrid.nft',
+            'ExecStop=-/usr/sbin/nft delete table ip ispgrid', '[Install]', 'WantedBy=multi-user.target'];
+
         return [
-            "echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/90-ispgrid.conf",
+            "printf 'net.ipv4.ip_forward=1\\nnet.ipv4.ip_nonlocal_bind=1\\n' > /etc/sysctl.d/90-ispgrid.conf",
             'sysctl --system',
-            'mkdir -p /etc/nftables.d',
-            "grep -q 'nftables.d' /etc/nftables.conf || echo 'include \"/etc/nftables.d/*.nft\"' >> /etc/nftables.conf",
-            'systemctl enable --now nftables',
-            'nft -f /etc/nftables.d/ispgrid.nft',
+            "printf '%s\\n' '".implode("' '", $unit)."' > /etc/systemd/system/ispgrid-nftables.service",
+            'systemctl daemon-reload',
+            'systemctl enable ispgrid-nftables',
+            'systemctl restart ispgrid-nftables',
             'systemctl restart accel-ppp',
         ];
     }

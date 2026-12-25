@@ -98,7 +98,7 @@ trait BuildsRouterSetup
     {
         $router = $this->setupRouter();
 
-        if ($router === null || $router->kind() === NasType::Mikrotik || $this->setupMissing !== []) {
+        if ($router === null || $router->kind() === NasType::Mikrotik || $this->setupMissing !== [] || $this->setupProblems !== []) {
             return null;
         }
 
@@ -133,7 +133,33 @@ trait BuildsRouterSetup
     }
 
     /**
-     * What to type before the config shows, or null once it does.
+     * Why the pools as typed would clash on the NAS (as the setup page's Save refuses them), so the config waits:
+     * empty once they don't.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function setupProblems(): array
+    {
+        $problems = [];
+
+        if ($this->poolBlock !== null && $this->disabledBlock !== null && $this->poolBlock->overlaps($this->disabledBlock)) {
+            $problems[] = __('The disabled pool cannot share addresses with the customers\' pool.');
+        }
+
+        if ($this->pppoeGateway !== null && $this->disabledBlock !== null && RouterCommands::handsOut($this->disabledBlock, $this->pppoeGateway)) {
+            $problems[] = __('The NAS address cannot be one the pools hand out.');
+        }
+
+        if (trim($this->pool_name) !== '' && trim($this->pool_name) === trim($this->disabled_pool_name)) {
+            $problems[] = __('The two pools need different names.');
+        }
+
+        return $problems;
+    }
+
+    /**
+     * What to type or change before the config shows, or null once it does.
      */
     #[Computed]
     public function setupHint(): ?string
@@ -146,7 +172,11 @@ trait BuildsRouterSetup
             return __('Save the NAS first to see its config.');
         }
 
-        return __('Fill in these to see the config: :fields.', ['fields' => implode(', ', $this->setupMissing)]);
+        if ($this->setupMissing !== []) {
+            return __('Fill in these to see the config: :fields.', ['fields' => implode(', ', $this->setupMissing)]);
+        }
+
+        return implode(' ', $this->setupProblems);
     }
 
     #[Computed]

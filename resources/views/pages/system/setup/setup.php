@@ -32,10 +32,12 @@ use App\Support\Setup\RouterCommands;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -105,6 +107,8 @@ new #[Title('Setup')] class extends Component
 
     public bool $require_message_auth = true;
 
+    /** Locked: the Pools step prints this NAS's secret, so only saveNas() and restoreNas() may set it. */
+    #[Locked]
     public ?int $nasId = null;
 
     public string $plan_name = '';
@@ -926,7 +930,7 @@ new #[Title('Setup')] class extends Component
         $id = session(self::PROGRESS.'.nas');
         $nas = is_int($id) ? Nas::query()->find($id) : null;
 
-        if ($nas === null) {
+        if ($nas === null || Gate::denies('update', $nas)) {
             return;
         }
 
