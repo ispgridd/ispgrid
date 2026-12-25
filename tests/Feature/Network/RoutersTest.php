@@ -435,7 +435,19 @@ it('says what pasting the config does to a running NAS', function (string $state
         'A commit that changes the PPPoE server restarts it'],
     'VyOS' => ['vyos', [
         'A commit that changes the PPPoE server restarts it, which drops the customers online on this NAS. Their routers dial again.',
-        'These commands use NAT source rules 100 to 102 and destination rule 100. If the NAS already has rules with those numbers, change the numbers before pasting.',
+        "These commands use NAT source rules 100 to 102 and destination rule 100. If the NAS already has other rules with those numbers (not ISPGrid's own from an earlier paste), change the numbers before pasting.",
         'On a new NAS the delete lines print "Nothing to delete". That is expected.',
     ], 'The last command restarts accel-ppp'],
+]);
+
+it('warns that pasting the VyOS RADIUS lines restarts the PPPoE server', function (string $state, bool $warns) {
+    $router = Nas::factory()->{$state}()->create(['shortname' => 'nas-1', 'nasname' => '10.0.0.2', 'secret' => 'Secret12345']);
+    $warning = 'These lines belong to the PPPoE server: pasting a change restarts it, which drops the customers online on this NAS. Their routers dial again.';
+
+    $page = Livewire::test('pages::network.routers')->call('openSetup', $router->id);
+
+    $warns ? $page->assertSeeInOrder(['set service pppoe-server authentication', $warning]) : $page->assertDontSee($warning);
+})->with([
+    'VyOS, before any pool is typed' => ['vyos', true],
+    'accel-ppp, which has no RADIUS block' => ['accelPpp', false],
 ]);

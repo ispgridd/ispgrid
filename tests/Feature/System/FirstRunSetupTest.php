@@ -323,6 +323,17 @@ it('prints no NAS config, which holds the secret, for staff who may not edit NAS
         ->assertDontSee('Secret12345');
 });
 
+it('warns under the setup page VyOS RADIUS lines that pasting them restarts the PPPoE server', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
+    $nas = Nas::factory()->vyos()->create(['secret' => 'Secret12345']);
+    session()->put('setup_progress.nas', $nas->id);
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')->assertSeeInOrder([
+        'set service pppoe-server authentication',
+        'These lines belong to the PPPoE server: pasting a change restarts it, which drops the customers online on this NAS. Their routers dial again.',
+    ]);
+});
+
 it('refuses # in a VyOS secret on the setup page too', function () {
     AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
 

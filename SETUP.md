@@ -774,7 +774,8 @@ pools and `10.255.255.1` to your own.
   customers reach only the notice page and DNS (section 5). Do not add a NAT rule for the disabled pool.
 - `adjust-mss` fixes the packet size for PPPoE customers. On a port that is not an ethernet port or one of its
   VLANs, the panel prints a reminder to set it by hand instead.
-- If rules 100 to 102 are already used on your VyOS, change the numbers before you paste.
+- If other rules on your VyOS already use the numbers 100 to 102, change the numbers before you paste. ISPGrid's own
+  rules from an earlier paste are fine: the new paste sets them again.
 
 ### Pasting again
 
@@ -787,7 +788,8 @@ After you change a pool or a port in the dialog, paste the PPPoE block again:
 - VyOS takes only letters, digits, `-` and `_` in the access concentrator name, so ISPGrid prints the NAS name with
   every other character changed to `-` (`Main NAS` becomes `Main-NAS`). RADIUS still gets the real name.
 - Every commit that changes the PPPoE server restarts it, which drops every customer online on this NAS until their
-  routers dial again. A paste that changes nothing restarts nothing. On a live NAS, do it at a quiet time.
+  routers dial again. The RADIUS block counts too: it sits under `service pppoe-server`, so pasting it after a new
+  secret drops everyone as well. A paste that changes nothing restarts nothing. On a live NAS, do it at a quiet time.
 
 ### Static IPs
 

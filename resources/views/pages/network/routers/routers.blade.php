@@ -149,6 +149,7 @@
             @if ($this->vyosRadiusCommands !== [])
                 <x-ui.text>{{ __('Paste these commands on the NAS, so PPPoE logins go to RADIUS:') }}</x-ui.text>
                 <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->vyosRadiusCommands) }}</pre>
+                <x-ui.alert variant="warning">{{ __('These lines belong to the PPPoE server: pasting a change restarts it, which drops the customers online on this NAS. Their routers dial again.') }}</x-ui.alert>
             @endif
 
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
