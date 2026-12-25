@@ -303,6 +303,19 @@ new #[Title('Setup')] class extends Component
         return RouterCommands::addPeer($this->routers, FirstRunSetup::home(), $this->shortname);
     }
 
+    /**
+     * A NAS that leaves MikroTik had Message-Authenticator decided by its RouterOS version, which no longer applies:
+     * the switch comes up on. Reads the old type from the property, since the computed would keep it for this render.
+     */
+    public function updatingNasType(string $value): void
+    {
+        $from = NasType::tryFrom($this->nas_type) ?? NasType::Mikrotik;
+
+        if ($from->asksRouterOsVersion() && NasType::tryFrom($value)?->asksRouterOsVersion() === false) {
+            $this->require_message_auth = true;
+        }
+    }
+
     #[Computed]
     public function nasKind(): NasType
     {

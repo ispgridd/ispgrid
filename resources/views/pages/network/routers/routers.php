@@ -132,6 +132,19 @@ new #[Title('NAS')] class extends Component
     }
 
     /**
+     * A NAS that leaves MikroTik had Message-Authenticator decided by its RouterOS version, which no longer applies:
+     * the switch comes up on. Reads the old type from the property, since the computed would keep it for this render.
+     */
+    public function updatingType(string $value): void
+    {
+        $from = NasType::tryFrom($this->type) ?? NasType::Mikrotik;
+
+        if ($from->asksRouterOsVersion() && NasType::tryFrom($value)?->asksRouterOsVersion() === false) {
+            $this->require_message_auth = true;
+        }
+    }
+
+    /**
      * The type picked in the form; an unknown value shows the MikroTik fields and fails validation on save.
      */
     #[Computed]

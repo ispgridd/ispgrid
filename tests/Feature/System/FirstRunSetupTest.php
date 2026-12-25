@@ -657,3 +657,16 @@ it('goes back to any step after the NAS is saved, and keeps the NAS after a relo
         ->assertSet('secret', $page->get('secret'))
         ->assertSee('NAS office-nas saved.');
 });
+
+it('turns Message-Authenticator on when the setup NAS goes from MikroTik to VyOS', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '192.168.88.10');
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')
+        ->set('routeros_version', '6.49.17')->set('require_message_auth', false)
+        ->set('nas_type', 'vyos')->assertSet('require_message_auth', true)
+        ->set('shortname', 'vyos-1')->set('nasname', '192.168.88.2')
+        ->call('saveNas')->assertHasNoErrors();
+
+    expect(Nas::query()->sole())->type->toBe('vyos')->require_message_auth->toBeTrue();
+});

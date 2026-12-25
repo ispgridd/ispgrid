@@ -344,3 +344,32 @@ it('keeps the Setup dialog from staff who may not edit routers', function () {
 it('has no Setup dialog for MikroTik routers', function () {
     Livewire::test('pages::network.routers')->call('openSetup', Nas::factory()->create()->id)->assertNotFound();
 });
+
+it('turns Message-Authenticator on when an old MikroTik NAS becomes VyOS', function () {
+    $router = Nas::factory()->create(['secret' => 'Secret12345', 'routeros_version' => '6.49.17', 'require_message_auth' => false]);
+
+    Livewire::test('pages::network.routers')->call('edit', $router->id)
+        ->assertSet('require_message_auth', false)
+        ->set('type', 'vyos')->assertSet('require_message_auth', true)
+        ->assertSee('Tested with VyOS 2026.11')
+        ->call('save')->assertHasNoErrors();
+
+    expect($router->fresh())->type->toBe('vyos')->require_message_auth->toBeTrue();
+});
+
+it('leaves the Message-Authenticator switch as set when a NAS moves between accel-ppp and VyOS', function () {
+    $router = Nas::factory()->create(['secret' => 'Secret12345', 'type' => 'accel-ppp', 'routeros_version' => null, 'require_message_auth' => false]);
+
+    Livewire::test('pages::network.routers')->call('edit', $router->id)
+        ->set('type', 'vyos')->assertSet('require_message_auth', false);
+});
+
+it('takes Message-Authenticator from the RouterOS version again when the NAS goes back to MikroTik', function () {
+    $router = Nas::factory()->create(['secret' => 'Secret12345', 'type' => 'vyos', 'routeros_version' => null, 'require_message_auth' => true]);
+
+    Livewire::test('pages::network.routers')->call('edit', $router->id)
+        ->set('type', 'mikrotik')->set('routeros_version', '6.49.17')
+        ->call('save')->assertHasNoErrors();
+
+    expect($router->fresh())->type->toBe('mikrotik')->require_message_auth->toBeFalse();
+});
