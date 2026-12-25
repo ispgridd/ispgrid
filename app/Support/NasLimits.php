@@ -24,7 +24,7 @@ final class NasLimits
     {
         $types = self::lacking(fn (NasType $type): bool => ! $type->endsSessionAtLimit());
 
-        return $types === null ? null : __("On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached.", ['types' => $types]);
+        return $types === null ? null : __("On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached. Resets and time slots still end the session on time.", ['types' => $types]);
     }
 
     public static function addressListsNote(): ?string

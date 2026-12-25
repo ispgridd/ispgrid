@@ -305,6 +305,16 @@ it('adds a VyOS NAS without a RouterOS version and shows its RADIUS commands', f
     expect(Nas::query()->sole())->type->toBe('vyos')->routeros_version->toBeNull()->require_message_auth->toBeTrue();
 });
 
+it('refuses # in a VyOS secret on the setup page too', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
+
+    Livewire::test('pages::system.setup')->set('step', 'nas')
+        ->set('nas_type', 'vyos')->set('shortname', 'vyos-1')->set('nasname', '192.168.88.2')->set('secret', 'Secret#12345')
+        ->call('saveNas')->assertHasErrors(['secret']);
+
+    expect(Nas::query()->count())->toBe(0);
+});
+
 it('shows the complete accel-ppp file and host rules in the Pools step instead of RouterOS commands', function () {
     AppSetting::put(FirstRunSetup::ROUTERS, 'lan');
     AppSetting::put(FirstRunSetup::RADIUS_IP, '192.168.88.10');

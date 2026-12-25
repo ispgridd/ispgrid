@@ -2261,7 +2261,8 @@
     "The pool :name, from the FreeRADIUS settings.": "পুল :name, FreeRADIUS সেটিংস থেকে।",
     "The tunnel to this server is set up on the NAS by hand, with the keys, addresses and endpoint the peer script prints.": "এই সার্ভারের টানেল NAS-এ নিজে সেট আপ করতে হয়, পিয়ার স্ক্রিপ্ট যে কী, অ্যাড্রেস আর এন্ডপয়েন্ট প্রিন্ট করে সেগুলো দিয়ে।",
     ":types NAS use only the upload and download speeds. Burst, priority and minimum speed work on MikroTik only.": ":types NAS শুধু আপলোড আর ডাউনলোড স্পিড ব্যবহার করে। বার্স্ট, প্রায়োরিটি আর ন্যূনতম স্পিড শুধু MikroTik-এ কাজ করে।",
-    "On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached.": ":types NAS-এ ডেটা লিমিট বা ফেয়ার ইউসেজ স্পিড গ্রাহকের পরের লগইনে কার্যকর হয়, লিমিটে পৌঁছানোর সাথে সাথে নয়।",
     "Address lists work on MikroTik only. :types NAS ignore them.": "অ্যাড্রেস লিস্ট শুধু MikroTik-এ কাজ করে। :types NAS এগুলো উপেক্ষা করে।",
-    ":service works on MikroTik only. This customer's NAS is :type.": ":service শুধু MikroTik-এ কাজ করে। এই গ্রাহকের NAS হলো :type।"
+    ":service works on MikroTik only. This customer's NAS is :type.": ":service শুধু MikroTik-এ কাজ করে। এই গ্রাহকের NAS হলো :type।",
+    "On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached. Resets and time slots still end the session on time.": ":types NAS-এ ডেটা লিমিট বা ফেয়ার ইউসেজ স্পিড গ্রাহকের পরের লগইনে কার্যকর হয়, লিমিটে পৌঁছানোর সাথে সাথে নয়। রিসেট আর টাইম স্লট তবুও সেশন সময়মতো শেষ করে।",
+    "accel-ppp and VyOS read # as the start of a comment. Use another symbol.": "accel-ppp আর VyOS # কে কমেন্টের শুরু হিসেবে পড়ে। অন্য কোনো চিহ্ন ব্যবহার করুন।"
 }

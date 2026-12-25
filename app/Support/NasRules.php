@@ -6,6 +6,7 @@ use App\Enums\NasType;
 use App\Models\Nas;
 use App\Rules\NotUsedByTrashed;
 use Closure;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 
 /**
@@ -30,7 +31,8 @@ final class NasRules
                 Rule::unique(Nas::class, 'nasname')->withoutTrashed()->ignore($ignoreId),
                 new NotUsedByTrashed(Nas::class, 'nasname', __('A deleted NAS uses this IP address. Restore it instead.'), $ignoreId),
             ],
-            'secret' => ['required', 'string', 'min:8', 'max:60', 'regex:/^[A-Za-z0-9._~!@#%^*+=-]+$/D'],
+            'secret' => ['required', 'string', 'min:8', 'max:60', 'regex:/^[A-Za-z0-9._~!@#%^*+=-]+$/D',
+                Rule::when(fn (Fluent $input): bool => NasType::tryFrom((string) $input->get($typeField))?->readsHashAsComment() ?? false, ['not_regex:/#/'])],
             $typeField => ['required', Rule::enum(NasType::class)],
             'require_message_auth' => ['boolean'],
             // Left out for the types that have no RouterOS version; a request without a type is checked as MikroTik.
@@ -78,6 +80,7 @@ final class NasRules
             'nasname.ipv4' => __('Enter the IPv4 address the NAS sends RADIUS from, e.g. 10.0.0.1.'),
             'shortname.regex' => __('Use English letters, digits and symbols only: FreeRADIUS loads this name.'),
             'secret.regex' => __('Use letters, digits and . _ ~ ! @ # % ^ * + = - only.'),
+            'secret.not_regex' => __('accel-ppp and VyOS read # as the start of a comment. Use another symbol.'),
         ];
     }
 }

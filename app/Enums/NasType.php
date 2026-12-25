@@ -77,6 +77,15 @@ enum NasType: string
     }
 
     /**
+     * Whether the router's config reads # in a secret as the start of a comment (VyOS 2026.11's accel-ppp does,
+     * lab 2026-12-25), so a secret with # never matches.
+     */
+    public function readsHashAsComment(): bool
+    {
+        return $this !== self::Mikrotik;
+    }
+
+    /**
      * The setting that makes the NAS send Message-Authenticator; MikroTik's comes from its RouterOS version.
      */
     public function messageAuthSetting(): ?string

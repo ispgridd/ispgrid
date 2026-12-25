@@ -212,6 +212,20 @@ it('leaves Message-Authenticator off for a VyOS router when the switch is off', 
     expect(Nas::query()->sole()->require_message_auth)->toBeFalse();
 });
 
+it('refuses # in the secret of an accel-ppp or VyOS router, which the router reads as a comment', function (string $type) {
+    addRouter(['type' => $type, 'secret' => 'Secret#12345'])
+        ->assertHasErrors(['secret'])
+        ->assertSee('accel-ppp and VyOS read # as the start of a comment. Use another symbol.');
+
+    expect(Nas::query()->count())->toBe(0);
+})->with(['accel-ppp', 'vyos']);
+
+it('still takes # in the secret of a MikroTik router', function () {
+    addRouter(['secret' => 'Secret#12345'])->assertHasNoErrors();
+
+    expect(Nas::query()->sole()->secret)->toBe('Secret#12345');
+});
+
 it('still asks a MikroTik router for its RouterOS version, and refuses unknown types', function () {
     addRouter(['routeros_version' => ''])->assertHasErrors(['routeros_version']);
     addRouter(['type' => 'cisco'])->assertHasErrors(['type']);

@@ -141,6 +141,7 @@ it('warns about burst, limits and address lists only while an accel-ppp or VyOS 
     Livewire::test('pages::plans.form')
         ->assertSee('accel-ppp, VyOS NAS use only the upload and download speeds')
         ->assertSee("takes effect at the customer's next login")
+        ->assertSee('Resets and time slots still end the session on time.')
         ->assertSee('Address lists work on MikroTik only. accel-ppp, VyOS NAS ignore them.');
 
     Nas::query()->where('type', 'vyos')->first()->delete();

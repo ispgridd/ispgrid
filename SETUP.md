@@ -467,7 +467,8 @@ the easier path.
    - **Type:** accel-ppp.
    - **IP address:** the address the NAS sends RADIUS from: its tunnel address, or its LAN address when it sits on
      the server's LAN.
-   - **Secret:** click **Generate a secret**.
+   - **Secret:** click **Generate a secret**. A secret you type yourself may not contain `#`: accel-ppp and VyOS
+     read it as the start of a comment.
    - **Require Message-Authenticator:** leave it on. The config below has `blast-protection=1`, which makes
      accel-ppp send it. Switched off, the NAS is open to the Blast-RADIUS attack.
 
@@ -668,7 +669,7 @@ With an L2TP install, ISPGrid gives no help for VyOS: set up the tunnel yourself
 1. **In the panel**, check the pools first, as for accel-ppp (section 10). You do not create them on the NAS: the
    commands below do.
 2. Go to **Network, NAS** and click **Add NAS**: **Type** VyOS, the **IP address** the NAS sends RADIUS from,
-   **Generate a secret**, and leave **Require Message-Authenticator** on (the commands below make VyOS send it).
+   **Generate a secret** (a secret you type may not contain `#`), and leave **Require Message-Authenticator** on (the commands below make VyOS send it).
    Save.
 3. Click **Setup** on the NAS's row and fill in the pool, the **NAS address for PPPoE** and both ports. The dialog
    prints two blocks with your values filled in. Paste both in the VyOS console, in this order.
