@@ -87,7 +87,7 @@
                         wire:model.live="nas_type"
                         :label="__('Type')"
                         :options="$this->nasTypes"
-                        :description="$this->nasKind->asksRouterOsVersion() ? null : __('PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.', ['type' => $this->nasKind->label(), 'version' => $this->nasKind->testedVersion()])"
+                        :description="$this->nasKind->typeNote()"
                         required
                     />
 
@@ -126,7 +126,7 @@
                         <x-ui.switch
                             wire:model.live="require_message_auth"
                             :label="__('Require Message-Authenticator')"
-                            :description="__('FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting', ['setting' => $this->nasKind->messageAuthSetting()])"
+                            :description="$this->nasKind->messageAuthNote()"
                         />
                         @unless ($require_message_auth)
                             <x-ui.alert variant="warning">{{ __('Without Message-Authenticator this NAS is open to the Blast-RADIUS security issue (CVE-2024-3596). Turn it off only while the NAS cannot send it.') }}</x-ui.alert>

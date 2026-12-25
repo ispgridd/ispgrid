@@ -117,7 +117,7 @@ new #[Title('NAS')] class extends Component
                 'down' => $router->trashed() || $router->down_since === null ? null
                     : __('Down since :time', ['time' => $router->down_since->format(AppSetting::valueOf('date_format', 'd/m/Y').' H:i')]),
                 'trashed' => $router->trashed(),
-                'setup' => ! $router->trashed() && $router->kind() !== NasType::Mikrotik,
+                'setup' => ! $router->trashed() && $router->kind()->printsPppoeConfig(),
             ];
         })->all();
     }
@@ -181,7 +181,7 @@ new #[Title('NAS')] class extends Component
     public function openSetup(int $routerId): void
     {
         $router = Nas::query()->find($routerId);
-        abort_if($router === null || $router->kind() === NasType::Mikrotik, 404);
+        abort_if($router === null || ! $router->kind()->printsPppoeConfig(), 404);
         $this->authorize('update', $router);
 
         $this->reset('pool_range', 'disabled_range', 'gateway', 'pppoe_interface', 'internet_interface');

@@ -39,3 +39,25 @@ it('logs a type change', function () {
     expect(collect(Activity::query()->latest('id')->firstOrFail()->attribute_changes)->toArray()['attributes'])
         ->toHaveKey('type', 'vyos');
 });
+
+it('decides every fact for every type', function (NasType $type, array $facts) {
+    expect([
+        'asksRouterOsVersion' => $type->asksRouterOsVersion(),
+        'supportsRateExtras' => $type->supportsRateExtras(),
+        'supportsAddressLists' => $type->supportsAddressLists(),
+        'endsSessionAtLimit' => $type->endsSessionAtLimit(),
+        'readsHashAsComment' => $type->readsHashAsComment(),
+        'printsPppoeConfig' => $type->printsPppoeConfig(),
+        'noTypeNote' => $type->typeNote() === null,
+        'noMessageAuthNote' => $type->messageAuthNote() === null,
+    ])->toBe($facts);
+})->with([
+    'MikroTik' => [NasType::Mikrotik, ['asksRouterOsVersion' => true, 'supportsRateExtras' => true, 'supportsAddressLists' => true, 'endsSessionAtLimit' => true, 'readsHashAsComment' => false, 'printsPppoeConfig' => false, 'noTypeNote' => true, 'noMessageAuthNote' => true]],
+    'accel-ppp' => [NasType::AccelPpp, ['asksRouterOsVersion' => false, 'supportsRateExtras' => false, 'supportsAddressLists' => false, 'endsSessionAtLimit' => false, 'readsHashAsComment' => true, 'printsPppoeConfig' => true, 'noTypeNote' => false, 'noMessageAuthNote' => false]],
+    'VyOS' => [NasType::Vyos, ['asksRouterOsVersion' => false, 'supportsRateExtras' => false, 'supportsAddressLists' => false, 'endsSessionAtLimit' => false, 'readsHashAsComment' => true, 'printsPppoeConfig' => true, 'noTypeNote' => false, 'noMessageAuthNote' => false]],
+]);
+
+it('names the tested version and the setting in the notes', function () {
+    expect(NasType::Vyos->typeNote())->toContain('Tested with VyOS 2026.11')
+        ->and(NasType::AccelPpp->messageAuthNote())->toContain('blast-protection=1 in [radius]');
+});

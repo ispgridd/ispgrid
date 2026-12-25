@@ -98,7 +98,7 @@ trait BuildsRouterSetup
     {
         $router = $this->setupRouter();
 
-        if ($router === null || $router->kind() === NasType::Mikrotik || $this->setupMissing !== [] || $this->setupProblems !== []) {
+        if ($router === null || ! $router->kind()->printsPppoeConfig() || $this->setupMissing !== [] || $this->setupProblems !== []) {
             return null;
         }
 

@@ -90,7 +90,7 @@
                 wire:model.live="type"
                 :label="__('Type')"
                 :options="$this->types"
-                :description="$this->formType->asksRouterOsVersion() ? null : __('PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.', ['type' => $this->formType->label(), 'version' => $this->formType->testedVersion()])"
+                :description="$this->formType->typeNote()"
                 required
             />
 
@@ -116,7 +116,7 @@
                 <x-ui.switch
                     wire:model.live="require_message_auth"
                     :label="__('Require Message-Authenticator')"
-                    :description="__('FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting', ['setting' => $this->formType->messageAuthSetting()])"
+                    :description="$this->formType->messageAuthNote()"
                 />
 
                 @unless ($require_message_auth)

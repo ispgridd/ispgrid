@@ -29,7 +29,10 @@ enum NasType: string
      */
     public function asksRouterOsVersion(): bool
     {
-        return $this === self::Mikrotik;
+        return match ($this) {
+            self::Mikrotik => true,
+            self::AccelPpp, self::Vyos => false,
+        };
     }
 
     /**
@@ -37,12 +40,18 @@ enum NasType: string
      */
     public function supportsRateExtras(): bool
     {
-        return $this === self::Mikrotik;
+        return match ($this) {
+            self::Mikrotik => true,
+            self::AccelPpp, self::Vyos => false,
+        };
     }
 
     public function supportsAddressLists(): bool
     {
-        return $this === self::Mikrotik;
+        return match ($this) {
+            self::Mikrotik => true,
+            self::AccelPpp, self::Vyos => false,
+        };
     }
 
     /**
@@ -50,7 +59,10 @@ enum NasType: string
      */
     public function endsSessionAtLimit(): bool
     {
-        return $this === self::Mikrotik;
+        return match ($this) {
+            self::Mikrotik => true,
+            self::AccelPpp, self::Vyos => false,
+        };
     }
 
     /**
@@ -60,7 +72,7 @@ enum NasType: string
     {
         return match ($type) {
             ServiceType::Ppp, ServiceType::Static => true,
-            ServiceType::Hotspot, ServiceType::Ipoe => $this === self::Mikrotik,
+            ServiceType::Hotspot, ServiceType::Ipoe => $this->asksRouterOsVersion(),
         };
     }
 
@@ -82,7 +94,33 @@ enum NasType: string
      */
     public function readsHashAsComment(): bool
     {
-        return $this !== self::Mikrotik;
+        return match ($this) {
+            self::Mikrotik => false,
+            self::AccelPpp, self::Vyos => true,
+        };
+    }
+
+    /**
+     * Whether ISPGrid prints this type's PPPoE config from the pool fields (the Setup dialog and the setup page);
+     * MikroTik gets its own commands on the setup page instead.
+     */
+    public function printsPppoeConfig(): bool
+    {
+        return match ($this) {
+            self::Mikrotik => false,
+            self::AccelPpp, self::Vyos => true,
+        };
+    }
+
+    /**
+     * The line under the type picker: what this type can do and the version it was checked with.
+     */
+    public function typeNote(): ?string
+    {
+        return match ($this) {
+            self::Mikrotik => null,
+            self::AccelPpp, self::Vyos => __('PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.', ['type' => $this->label(), 'version' => $this->testedVersion()]),
+        };
     }
 
     /**
@@ -98,13 +136,25 @@ enum NasType: string
     }
 
     /**
+     * The line under the Message-Authenticator switch; MikroTik has no switch.
+     */
+    public function messageAuthNote(): ?string
+    {
+        return match ($this) {
+            self::Mikrotik => null,
+            self::AccelPpp, self::Vyos => __('FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting', ['setting' => $this->messageAuthSetting()]),
+        };
+    }
+
+    /**
      * The badge for a NAS whose requests isp drops because they lack Message-Authenticator.
      */
     public function droppingNotice(): string
     {
-        return $this === self::Mikrotik
-            ? __('Requests are being dropped: no Message-Authenticator. Check the RouterOS version.')
-            : __('Requests are being dropped: no Message-Authenticator. Add this on the NAS: :setting', ['setting' => $this->messageAuthSetting()]);
+        return match ($this) {
+            self::Mikrotik => __('Requests are being dropped: no Message-Authenticator. Check the RouterOS version.'),
+            self::AccelPpp, self::Vyos => __('Requests are being dropped: no Message-Authenticator. Add this on the NAS: :setting', ['setting' => $this->messageAuthSetting()]),
+        };
     }
 
     /**
