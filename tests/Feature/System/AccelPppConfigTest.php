@@ -80,3 +80,7 @@ it('lets accel-ppp listen for Disconnect even before a tunnel brings the NAS add
     expect(AccelPppConfig::hostCommands())
         ->toContain("printf 'net.ipv4.ip_forward=1\\nnet.ipv4.ip_nonlocal_bind=1\\n' > /etc/sysctl.d/90-ispgrid.conf");
 });
+
+it('creates the log folder before accel-ppp starts', function () {
+    expect(AccelPppConfig::hostCommands()[0])->toBe('mkdir -p /var/log/accel-ppp');
+});

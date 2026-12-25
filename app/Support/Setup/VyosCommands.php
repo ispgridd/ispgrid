@@ -19,6 +19,15 @@ final class VyosCommands
     }
 
     /**
+     * The NAS name as VyOS takes it for the access concentrator: only letters, digits, - and _ (2026.11 refuses any
+     * other character on that one line and commits the rest, keeping the old name). RADIUS gets the real name.
+     */
+    public static function acName(string $name): string
+    {
+        return (string) preg_replace('/[^A-Za-z0-9_-]/', '-', $name);
+    }
+
+    /**
      * RADIUS for the PPPoE server (First NAS step): authentication and accounting, the speed from
      * Mikrotik-Rate-Limit, Disconnect on port 3799 and, when required, Message-Authenticator both ways.
      *
@@ -56,7 +65,8 @@ final class VyosCommands
 
     /**
      * The PPPoE server, both pools, DNS and several sessions per user (Pools step), then NAT for customers, the
-     * notice page and DNS for disabled customers, and MSS clamping on the internet interface.
+     * notice page and DNS for disabled customers, and MSS clamping on the internet interface. Each pool is deleted
+     * before its ranges, so a second paste replaces the ranges instead of adding to them (both in one commit).
      *
      * @return list<string>
      */
@@ -70,15 +80,15 @@ final class VyosCommands
         $customers = self::quote((string) $setup->pool);
         $disabled = self::quote((string) $setup->disabled);
 
-        $ranges = fn (string $name, array $runs): array => array_map(
-            fn (array $run): string => "{$server} client-ip-pool {$name} range '{$run[0]}-{$run[1]}'",
-            $runs,
-        );
+        $ranges = fn (string $name, array $runs): array => [
+            "delete service pppoe-server client-ip-pool {$name}",
+            ...array_map(fn (array $run): string => "{$server} client-ip-pool {$name} range '{$run[0]}-{$run[1]}'", $runs),
+        ];
 
         return [
             'configure',
             "{$server} interface ".self::quote($setup->pppoeInterface),
-            "{$server} access-concentrator ".self::quote((string) $setup->router->shortname),
+            "{$server} access-concentrator ".self::quote(self::acName((string) $setup->router->shortname)),
             "{$server} gateway-address ".self::quote($setup->gateway),
             ...$ranges($pool, RouterCommands::poolChunks($setup->pool)),
             ...$ranges($disabledPool, RouterCommands::poolChunks($setup->disabled)),

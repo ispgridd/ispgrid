@@ -606,6 +606,7 @@ rule for the disabled pool. The first two lines let you load the file again afte
 rules.
 
 ```bash
+mkdir -p /var/log/accel-ppp
 printf 'net.ipv4.ip_forward=1\nnet.ipv4.ip_nonlocal_bind=1\n' > /etc/sysctl.d/90-ispgrid.conf
 sysctl --system
 printf '%s\n' '[Unit]' 'Description=ISPGrid NAT rules for PPPoE customers' 'Before=accel-ppp.service' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=/usr/sbin/nft -f /etc/ispgrid.nft' 'ExecStop=-/usr/sbin/nft delete table ip ispgrid' '[Install]' 'WantedBy=multi-user.target' > /etc/systemd/system/ispgrid-nftables.service
@@ -615,8 +616,8 @@ systemctl restart ispgrid-nftables
 systemctl restart accel-ppp
 ```
 
-These turn on IP forwarding, add a small `ispgrid-nftables` service that loads only `/etc/ispgrid.nft` now and at
-every boot, and restart accel-ppp. Your other firewall rules (ufw, Docker, fail2ban) stay as they are: do not
+These make the log folder accel-ppp writes to, turn on IP forwarding, add a small `ispgrid-nftables` service
+that loads only `/etc/ispgrid.nft` now and at every boot, and restart accel-ppp. Your other firewall rules (ufw, Docker, fail2ban) stay as they are: do not
 enable the stock `nftables` service for these rules, because its `/etc/nftables.conf` starts with `flush ruleset`.
 The `ip_nonlocal_bind` line lets accel-ppp open its **Disconnect** port when it starts before a WireGuard tunnel
 has brought up the NAS's address. Restarting accel-ppp drops every customer online on this NAS: on a live NAS, do
@@ -714,7 +715,9 @@ configure
 set service pppoe-server interface 'eth1'
 set service pppoe-server access-concentrator 'office-nas'
 set service pppoe-server gateway-address '10.255.255.1'
+delete service pppoe-server client-ip-pool 'pppoe'
 set service pppoe-server client-ip-pool 'pppoe' range '10.50.1.2-10.50.1.254'
+delete service pppoe-server client-ip-pool 'disabled_pool'
 set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.0.2-10.0.0.255'
 set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.1.0-10.0.1.255'
 set service pppoe-server client-ip-pool 'disabled_pool' range '10.0.2.0-10.0.2.255'

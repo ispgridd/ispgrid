@@ -5,10 +5,10 @@ use App\Support\Ipv4Block;
 use App\Support\Setup\RouterSetup;
 use App\Support\Setup\VyosCommands;
 
-function vyosSetup(string $internetInterface = 'eth0'): RouterSetup
+function vyosSetup(string $internetInterface = 'eth0', array $router = []): RouterSetup
 {
     return new RouterSetup(
-        router: Nas::factory()->vyos()->make(['shortname' => 'vyos-1', 'nasname' => '10.0.0.3', 'secret' => 'Secret12345']),
+        router: Nas::factory()->vyos()->make($router + ['shortname' => 'vyos-1', 'nasname' => '10.0.0.3', 'secret' => 'Secret12345']),
         radiusIp: '10.0.0.10',
         poolName: 'pppoe_pool', pool: Ipv4Block::parse('10.10.0.0/22'),
         disabledPoolName: 'disabled_pool', disabled: Ipv4Block::parse('172.16.250.0/24'),
@@ -65,4 +65,27 @@ it('quotes values so a quote in a name cannot end them', function () {
 
 it('asks for MSS clamping by hand on an interface it cannot name', function () {
     expect(VyosCommands::pppoe(vyosSetup('bond0')))->toContain('# Set ip adjust-mss 1452 on bond0 by hand.');
+});
+
+it('deletes each pool before its ranges, so a second paste replaces them', function () {
+    $lines = VyosCommands::pppoe(vyosSetup());
+    $first = fn (string $prefix): int => collect($lines)->search(fn (string $line): bool => str_starts_with($line, $prefix));
+
+    foreach (['pppoe_pool', 'disabled_pool'] as $name) {
+        $delete = array_search("delete service pppoe-server client-ip-pool '{$name}'", $lines, true);
+
+        expect($delete)->toBeInt()
+            ->and($delete)->toBeLessThan($first("set service pppoe-server client-ip-pool '{$name}' range"));
+    }
+
+    expect(collect($lines)->filter(fn (string $line): bool => str_starts_with($line, 'delete '))->count())->toBe(2);
+});
+
+it('names the access concentrator with only the characters VyOS takes', function () {
+    $setup = vyosSetup(router: ['shortname' => 'Main NAS.1#']);
+
+    expect(VyosCommands::pppoe($setup))->toContain("set service pppoe-server access-concentrator 'Main-NAS-1-'")
+        ->and(VyosCommands::radius($setup->router, '10.0.0.10'))->toContain("set service pppoe-server authentication radius nas-identifier 'Main NAS.1#'")
+        ->and(VyosCommands::acName('# #'))->toBe('---')
+        ->and(VyosCommands::acName('vyos_lab-1'))->toBe('vyos_lab-1');
 });

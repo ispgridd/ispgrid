@@ -133,7 +133,8 @@ final class AccelPppConfig
     }
 
     /**
-     * Run as root on the NAS after saving both files. Forwarding; non-local bind, because accel-ppp binds its
+     * Run as root on the NAS after saving both files. First the log folder the config writes to, which a self-built
+     * accel-ppp may not have. Forwarding; non-local bind, because accel-ppp binds its
      * Disconnect port (dae-server) to the NAS address once at start, which a WireGuard tunnel may not have brought up
      * yet. Then a unit of its own that loads only ispgrid.nft at every boot: nftables.service would load the stock
      * /etc/nftables.conf, whose `flush ruleset` wipes ufw's, Docker's or fail2ban's rules. Last, the rules and accel-ppp.
@@ -147,6 +148,7 @@ final class AccelPppConfig
             'ExecStop=-/usr/sbin/nft delete table ip ispgrid', '[Install]', 'WantedBy=multi-user.target'];
 
         return [
+            'mkdir -p /var/log/accel-ppp',
             "printf 'net.ipv4.ip_forward=1\\nnet.ipv4.ip_nonlocal_bind=1\\n' > /etc/sysctl.d/90-ispgrid.conf",
             'sysctl --system',
             "printf '%s\\n' '".implode("' '", $unit)."' > /etc/systemd/system/ispgrid-nftables.service",
