@@ -66,6 +66,20 @@ it('changes the role of another staff member and logs it', function () {
         ->and($log->attribute_changes->toArray())->toEqual(['attributes' => ['role' => 'Technician'], 'old' => ['role' => 'Admin']]);
 });
 
+it('gives a role to a staff member who has none, and logs it', function () {
+    $ravi = User::factory()->withoutRole()->create(['name' => 'Ravi']);
+
+    Livewire::test('pages::staff.index')
+        ->call('editRole', $ravi->id)
+        ->assertSet('role', '')
+        ->set('role', (string) technicianRole()->id)
+        ->call('saveRole')
+        ->assertHasNoErrors();
+
+    expect($ravi->fresh()->getRoleNames()->all())->toBe([Role::TECHNICIAN])
+        ->and(Activity::query()->where('event', 'role-changed')->sole()->attribute_changes['attributes'])->toBe(['role' => 'Technician']);
+});
+
 it('does not let an Admin change their own role', function () {
     Livewire::test('pages::staff.index')->call('editRole', $this->admin->id)->assertForbidden();
 

@@ -3,6 +3,8 @@
 use App\Enums\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
@@ -100,6 +102,29 @@ it('refuses to delete a role someone has, disabled staff included', function () 
         ->assertDispatched('toast', variant: 'danger');
 
     expect(Role::query()->where('name', Role::TECHNICIAN)->exists())->toBeTrue();
+});
+
+it('locks the role before counting who has it, so nobody is given it while it is deleted', function () {
+    $role = Role::create(['name' => 'Billing desk']);
+    $outside = DB::transactionLevel();
+    $steps = [];
+
+    DB::listen(function (QueryExecuted $query) use (&$steps, $outside): void {
+        $step = match (true) {
+            str_contains($query->sql, 'from `roles`') && str_ends_with($query->sql, 'for update') => 'lock',
+            str_starts_with($query->sql, 'select count(*)') && str_contains($query->sql, 'from `users`') => 'count',
+            str_starts_with($query->sql, 'delete from `roles`') => 'delete',
+            default => null,
+        };
+
+        if ($step !== null && DB::transactionLevel() > $outside) {
+            $steps[] = $step;
+        }
+    });
+
+    Livewire::test('pages::staff.roles')->call('delete', $role->id);
+
+    expect(array_slice($steps, 0, 3))->toBe(['lock', 'count', 'delete']);
 });
 
 it('keeps the Roles screens from staff who are not Admin', function () {
