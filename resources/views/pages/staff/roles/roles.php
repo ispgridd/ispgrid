@@ -5,6 +5,7 @@ use App\Livewire\Concerns\ShowsToasts;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Permissions;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -62,10 +63,22 @@ new #[Title('Roles')] class extends Component
     {
         $this->authorize('manage-staff');
 
-        $role = Role::query()->findOrFail($roleId);
-        abort_if($role->isAdmin(), 403);
+        $holders = DB::transaction(function () use ($roleId): int {
+            // Locked first: giving someone this role waits until it is gone, and then fails.
+            $role = Role::query()->lockForUpdate()->findOrFail($roleId);
+            abort_if($role->isAdmin(), 403);
 
-        $holders = User::withTrashed()->role($role)->count();
+            $holders = User::withTrashed()->role($role)->count();
+
+            if ($holders === 0) {
+                $old = ['name' => $role->name, 'permissions' => Role::permissionLabels($role->permissions->pluck('name')->all())];
+                $role->delete();
+
+                activity()->performedOn($role)->event('deleted')->withChanges(['old' => $old])->log('deleted');
+            }
+
+            return $holders;
+        });
 
         if ($holders > 0) {
             $this->toast(trans_choice(
@@ -75,11 +88,6 @@ new #[Title('Roles')] class extends Component
 
             return;
         }
-
-        $old = ['name' => $role->name, 'permissions' => Role::permissionLabels($role->permissions->pluck('name')->all())];
-        $role->delete();
-
-        activity()->performedOn($role)->event('deleted')->withChanges(['old' => $old])->log('deleted');
 
         $this->toast(__('Role deleted.'));
     }

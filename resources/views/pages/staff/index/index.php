@@ -125,7 +125,7 @@ new #[Title('Staff')] class extends Component
             $staff->unsetRelation('roles');
             $old = $staff->staffRole();
 
-            if ($old?->isNot($new)) {
+            if ($old === null || $old->isNot($new)) {
                 $staff->syncRoles([$new]);
 
                 activity()

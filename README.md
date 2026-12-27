@@ -67,7 +67,8 @@ a customer who is online is changed, their session is disconnected so the change
   providers can be added (see `CONTRIBUTING.md`).
 - **Import:** plans and customers from CSV files (contact and billing columns included), checked by the same rules as
   the forms, in English only. [IMPORT.md](IMPORT.md) explains every column, step by step.
-- **Languages:** English and Hindi; each staff member picks their own. More can be added (see `CONTRIBUTING.md`).
+- **Languages:** English, Hindi, Bengali, Brazilian Portuguese, Indonesian, Urdu and Arabic (the last two right to
+  left); each staff member picks their own. More can be added (see `CONTRIBUTING.md`).
 - **Installer:** firewall, nightly backups, HTTPS with Let's Encrypt, WireGuard or L2TP/IPsec tunnels for NAS that
   are not on your network, and a FreeRADIUS self-test (172 checks) at the end of every install and upgrade.
 
@@ -129,8 +130,8 @@ The panel with made-up customers. Click a picture to see it full size.
 
 On a cloud server, open the ports first in your provider's firewall (security group); the installer sets up the
 firewall on the server itself but cannot reach the provider's. SSH (TCP 22), and as needed: TCP 80 and 443 for the
-panel (80 also for the Let's Encrypt check), UDP 51820 for WireGuard, UDP 500 and 4500 for L2TP/IPsec, UDP 1812 and
-1813 for `--routers=public`. For `--access=domain`, point the domain's DNS at the server before you start.
+panel (80 also for the Let's Encrypt check), UDP 51820 for WireGuard, UDP 500 and 4500 and the protocol ESP (50) for
+L2TP/IPsec, UDP 1812 and 1813 and TCP 8088 (the notice page) for `--routers=public`. For `--access=domain`, point the domain's DNS at the server before you start.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ispgrid/ispgrid/master/deploy/install.sh -o install.sh
@@ -148,7 +149,7 @@ Common options (all of them: `sudo bash install.sh --help`):
 | `--routers=MODE` | Where your NAS are: `lan`, `wireguard`, `l2tp` or `public` (see below). Default: `lan`. |
 | `--access=MODE` | How you open the panel: `local` on your network (the firewall lets only private networks reach it), `public` on a public IP (HTTPS with a self-signed certificate, so browsers warn), or `domain` with HTTPS from Let's Encrypt. Default: `local`. |
 | `--domain=panel.example.com` | With `--access=domain`: the name pointing at this server, for a Let's Encrypt certificate. |
-| `--le-email=EMAIL` | With `--access=domain`: where Let's Encrypt sends certificate expiry notices. Default: the admin's email. |
+| `--le-email=EMAIL` | With `--access=domain`: the email address for Let's Encrypt. Default: the admin's email. |
 | `--admin-email=EMAIL` | The first admin's login. The password is asked (hidden); with `--yes` it is generated and shown once. |
 | `--timezone=Asia/Kolkata` | The timezone for FreeRADIUS, MariaDB and the panel. |
 | `--version=vX.Y.Z` | The version to install. Default: the newest release. |
@@ -253,22 +254,32 @@ A backup runs every night at 02:30 and is kept for 14 days in `/var/backups/ispg
 (`files-core-billing-*.tgz`) and the configuration that belongs to it (`config-*.tgz`: FreeRADIUS, the panel's `.env`, the add-on list, the tunnel keys). Run one now with `sudo ispgrid-backup`. **Copy `/var/backups/ispgrid` to another machine:** a backup on
 the same disk does not survive the disk.
 
-To restore, on a server installed with the same ISPGrid version:
+To restore, on a server installed with the same ISPGrid version. Only root may open the backup folder, so become
+root first and stay in that window until the end:
 
 ```bash
-sudo systemctl stop freeradius ispgrid-queue
-sudo runuser -u ispgrid -- php /opt/ispgrid/artisan down
-gunzip < /var/backups/ispgrid/radius-YYYYMMDD-HHMM.sql.gz | sudo mysql radius
+sudo -i
+```
+
+Then, with `YYYYMMDD-HHMM` replaced by the date and time of your backup (`ls /var/backups/ispgrid` lists them):
+
+```bash
+systemctl stop freeradius ispgrid-queue
+runuser -u ispgrid -- php /opt/ispgrid/artisan down
+cd /var/backups/ispgrid
+gunzip < radius-YYYYMMDD-HHMM.sql.gz | mysql radius
 # usage per day:
-sudo mysql -e 'CREATE DATABASE IF NOT EXISTS ispgrid_usage'
-gunzip < /var/backups/ispgrid/ispgrid_usage-YYYYMMDD-HHMM.sql.gz | sudo mysql ispgrid_usage
+mysql -e 'CREATE DATABASE IF NOT EXISTS ispgrid_usage'
+gunzip < ispgrid_usage-YYYYMMDD-HHMM.sql.gz | mysql ispgrid_usage
 # each add-on database, e.g. Session records:
-sudo mysql -e 'CREATE DATABASE IF NOT EXISTS ispgrid_ipdr'
-gunzip < /var/backups/ispgrid/ispgrid_ipdr-YYYYMMDD-HHMM.sql.gz | sudo mysql ispgrid_ipdr
-sudo tar -xzf /var/backups/ispgrid/config-YYYYMMDD-HHMM.tgz -C /
+mysql -e 'CREATE DATABASE IF NOT EXISTS ispgrid_ipdr'
+gunzip < ispgrid_ipdr-YYYYMMDD-HHMM.sql.gz | mysql ispgrid_ipdr
+tar -xzf config-YYYYMMDD-HHMM.tgz -C /
 # the invoice logos, when there is a files-core-billing backup:
-sudo tar -xzf /var/backups/ispgrid/files-core-billing-YYYYMMDD-HHMM.tgz -C /
-sudo /opt/ispgrid/deploy/install.sh --yes
+tar -xzf files-core-billing-YYYYMMDD-HHMM.tgz -C /
+# each add-on's files, e.g. Customer documents:
+tar -xzf files-documents-YYYYMMDD-HHMM.tgz -C /
+/opt/ispgrid/deploy/install.sh --yes
 ```
 
 The last step sets the database passwords to the restored ones, installs the add-ons again, restarts the services
@@ -288,7 +299,7 @@ rebuild the server.
 | `/etc/freeradius` | FreeRADIUS, with the `isp` virtual server. |
 | `/var/backups/ispgrid` | Nightly backups. |
 | `/var/log/ispgrid-install.log` | Install and upgrade log. |
-| `radius` (MariaDB) | One database for the panel and FreeRADIUS: the panel writes, FreeRADIUS reads. |
+| `radius` (MariaDB) | One database for the panel and FreeRADIUS. The panel writes the customers and plans, FreeRADIUS the sessions and the login log. |
 
 ## Development
 
@@ -328,8 +339,11 @@ How the installer locks the server down:
 - **One root command.** The panel's only sudo rule is `systemctl restart freeradius`, for RADIUS settings changes.
 - **Root never runs the panel's code.** The installer runs Composer as root without its scripts and every
   `artisan` command as `ispgrid`.
-- **The database login is limited** to the `radius` database and add-on databases named `ispgrid_...`; FreeRADIUS
-  only reads `radius`.
+- **The panel's database login is limited** to the `radius` database and to databases named `ispgrid_...`.
+- **FreeRADIUS has its own database login.** It reads the `radius` database and writes only what logins and
+  accounting need: the sessions with their usage, the login log, the devices it has learned, the count of refused
+  logins, and a few fields of a customer's account, such as the date the plan ends. It cannot change plans,
+  payments, invoices or staff logins.
 - **Secrets stay off command lines**, which every user can read with `ps`: the admin password is handed over in the
   environment.
 - **ufw opens only what is needed:** SSH, the panel (with `--access=local`, only to private networks), and RADIUS,

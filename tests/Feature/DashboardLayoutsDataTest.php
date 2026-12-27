@@ -66,3 +66,11 @@ it('shows the same numbers in every layout', function (DashboardLayout $layout, 
     'classic' => [DashboardLayout::Classic, ['Expiring within 7 days', '2', 'Online now', '2', 'Collected this month', '1,234.00', 'UPI 1,234.00',
         'Invoiced this month', '1,600.00', 'Fiber 100', '777.00', 'Top 5 users', 'soonuser', 'towernas (10.0.0.2)', 'badlogin']],
 ]);
+
+it('puts the weekday over the day number under the expiry chart, so no label is cut off', function () {
+    auth()->user()->forceFill(['dashboard_layout' => DashboardLayout::Renewals->value])->save();
+
+    Livewire::test('pages::dashboard')
+        ->assertSeeHtml('<span class="hidden truncate @sm:block">Sa</span><span class="block tracking-tighter @sm:tracking-normal">10</span>')
+        ->assertDontSeeHtml('sm:truncate');
+});

@@ -28,7 +28,7 @@ final class RenewalFigures
     /**
      * One entry per day from today, oldest first. Today counts only what has not expired yet.
      *
-     * @return list<array{day: string, label: string, short: string, total: int, none: int}>
+     * @return list<array{day: string, label: string, weekday: string, short: string, total: int, none: int}>
      */
     public static function forecast(): array
     {
@@ -45,6 +45,7 @@ final class RenewalFigures
             $days[] = [
                 'day' => $day->format('Y-m-d'),
                 'label' => $day->translatedFormat('D j'),
+                'weekday' => $day->isoFormat('dd'),
                 'short' => $day->format('j'),
                 'total' => (int) ($row->total ?? 0),
                 'none' => (int) ($row->none ?? 0),
