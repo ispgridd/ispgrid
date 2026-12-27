@@ -39,7 +39,7 @@ it('counts who expires on each of the next 14 days and who has no renewal set', 
     $days = RenewalFigures::forecast();
 
     expect($days)->toHaveCount(14)
-        ->and($days[0])->toMatchArray(['label' => 'Sat 10', 'short' => '10', 'total' => 2, 'none' => 1])
+        ->and($days[0])->toMatchArray(['label' => 'Sat 10', 'weekday' => 'Sa', 'short' => '10', 'total' => 2, 'none' => 1])
         ->and($days[2])->toMatchArray(['total' => 1, 'none' => 0])
         ->and($days[13])->toMatchArray(['total' => 1, 'none' => 1])
         ->and(array_sum(array_column($days, 'total')))->toBe(4);
