@@ -159,7 +159,7 @@ is a full example.
   `App\Support\Navigation\Navigation`, `App\Support\SessionKeepers` and those in `App\Support\Addons`
   (`AddonSettings`, `CustomerFormTabs`, `CustomerTabs`, `CustomerCards`, and since core 0.1.30 `SelfcareSections`,
   `DashboardCards` and `CustomerColumns`, and since core 0.1.37 `DashboardAttention` and `DashboardPanels`),
-  since core 0.1.40 `App\Support\Addons\IpInventory` to read IP ranges and static IPs,
+  since core 0.1.41 `App\Support\Addons\IpInventory` to read IP ranges and static IPs,
   `App\Support\Addons\PrivateFile`, `AppSetting::valueOf()` and
   `AppSetting::put()`, `ActivityFormatter::addEventLabel()`, the Livewire concerns `AuthorizesEveryRequest` and
   `ShowsToasts`, the `x-ui.*` Blade components, and core actions such as `RechargeAccount`. Everything else in core
@@ -237,7 +237,7 @@ is a full example.
   page's customers at once (at most 50) and returns a cell per account id: a string, or `['text' => ..., 'color' =>
   'green']` for a badge (green, red, amber, blue or zinc). Make one query for the whole page, not one per customer.
   Columns show after NAS; a closure that throws gives empty cells and is reported.
-- **IP ranges and static IPs (core 0.1.40):** `app(IpInventory::class)` answers live and changes nothing.
+- **IP ranges and static IPs (core 0.1.41):** `app(IpInventory::class)` answers live and changes nothing.
   `ranges()` lists every range in address order as `IpInventoryRange` (`id`, `name`, `kind`, `first`, `last`, `cidr`
   or null for a first-to-last range, `gateway`, `total`, `givenOut`, `href`). `addresses('192.0.2.0', '192.0.2.255')`
   lists only the addresses that are not free as `IpInventoryAddress` (`address`, `state` `given-out` or `taken-out`,
