@@ -103,15 +103,19 @@ final class RouterCommands
     }
 
     /**
-     * Disabled customers (SETUP.md section 5): their web pages go to the notice page on this server and only DNS
-     * gets out; the pool has no other NAT rule, so nothing else reaches the internet. On the same LAN the replies
-     * from this server need their own rule (a tunnel install's peer script already added it).
+     * Disabled customers (SETUP.md section 5): filter rules let only DNS and the notice page through and drop
+     * everything else to the internet, also when one of the ISP's NAT rules covers the pool; their web pages go to
+     * the notice page on this server. On the same LAN the replies from this server need their own rule (a tunnel
+     * install's peer script already added it).
      *
      * @return list<string>
      */
     public static function disabledCustomers(Ipv4Block $block, string $radiusIp, bool $sameLan): array
     {
         return [
+            "/ip firewall filter add chain=forward src-address={$block} protocol=udp dst-port=53 action=accept comment=\"ISPGrid: DNS for disabled customers\"",
+            "/ip firewall filter add chain=forward src-address={$block} dst-address={$radiusIp} protocol=tcp dst-port=8088 action=accept comment=\"ISPGrid: disabled customers to the notice page\"",
+            "/ip firewall filter add chain=forward src-address={$block} out-interface-list=WAN action=drop comment=\"ISPGrid: no internet for disabled customers\"",
             "/ip firewall nat add chain=dstnat src-address={$block} protocol=tcp dst-port=80 action=dst-nat to-addresses={$radiusIp} to-ports=8088 comment=\"ISPGrid: notice page\"",
             "/ip firewall nat add chain=srcnat src-address={$block} protocol=udp dst-port=53 out-interface-list=WAN action=masquerade comment=\"ISPGrid: DNS for disabled customers\"",
             ...($sameLan ? ["/ip firewall nat add chain=srcnat dst-address={$radiusIp} protocol=tcp dst-port=8088 action=masquerade comment=\"ISPGrid: notice page replies\""] : []),

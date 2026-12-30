@@ -38,14 +38,14 @@ Anything not given is asked; with --yes nothing is asked and the defaults are us
   --router-network=CIDR     lan only: the network the routers/NAS are in (default: this server's subnet)
   --access=local|public|domain
                             how the panel is opened: on this network only (http://<LAN IP>, default), on a
-                            public IP without HTTPS (http://<public IP>, for trying it out), or with a domain
-                            (https://<domain>, Let's Encrypt). local or public also switches a domain install
-                            back to plain HTTP
+                            public IP (https://<public IP>, a self-signed certificate, so browsers warn), or
+                            with a domain (https://<domain>, Let's Encrypt). local or public also moves a domain
+                            install off its domain: local to plain HTTP, public to the self-signed certificate
   --public-ip=ADDRESS       public access, l2tp or public routers: this server's public IP (default: as seen
                             by ipapi.co)
   --domain=NAME             domain: a name pointing here, for HTTPS from Let's Encrypt
-  --le-email=EMAIL          the email Let's Encrypt sends certificate expiry notices to (default: the first
-                            admin's email; this sets or replaces it)
+  --le-email=EMAIL          domain: the email address for Let's Encrypt (default: the first admin's email;
+                            this sets or replaces it)
   --admin-name=NAME         first install: the admin's name (default: Admin)
   --admin-email=EMAIL       first install: the admin's login email (required)
   --admin-password=PASS     first install: at least 12 characters with upper and lower case, a digit and a

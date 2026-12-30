@@ -448,6 +448,23 @@ it('adds the notice page reply rule on the same LAN, where no tunnel script adde
         ->assertSee('/ip firewall nat add chain=srcnat dst-address=10.2.2.112 protocol=tcp dst-port=8088 action=masquerade');
 });
 
+it('blocks the internet for the disabled pool with filter rules, also when a NAT rule covers it', function () {
+    AppSetting::put(FirstRunSetup::ROUTERS, 'wireguard');
+    AppSetting::put(FirstRunSetup::RADIUS_IP, '10.250.0.1');
+
+    $setup = Livewire::test('pages::system.setup')
+        ->set('step', 'pools')
+        ->set('disabled_range', '10.0.0.0/21')
+        ->assertSee('/ip firewall filter add chain=forward src-address=10.0.0.0/21 out-interface-list=WAN action=drop')
+        ->assertSee('move them above');
+
+    expect(array_slice($setup->instance()->disabledCommands, 2, 3))->toBe([
+        '/ip firewall filter add chain=forward src-address=10.0.0.0/21 protocol=udp dst-port=53 action=accept comment="ISPGrid: DNS for disabled customers"',
+        '/ip firewall filter add chain=forward src-address=10.0.0.0/21 dst-address=10.250.0.1 protocol=tcp dst-port=8088 action=accept comment="ISPGrid: disabled customers to the notice page"',
+        '/ip firewall filter add chain=forward src-address=10.0.0.0/21 out-interface-list=WAN action=drop comment="ISPGrid: no internet for disabled customers"',
+    ]);
+});
+
 it('refuses pools that share addresses or are not addresses', function () {
     Livewire::test('pages::system.setup')
         ->set('step', 'pools')

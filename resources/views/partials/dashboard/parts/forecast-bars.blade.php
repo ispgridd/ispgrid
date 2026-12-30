@@ -12,7 +12,7 @@
     @if ($scale['max'] <= 0)
         <x-ui.text muted class="mt-3">{{ __('Nobody expires in these days.') }}</x-ui.text>
     @else
-        <div class="mt-4 ps-11">
+        <div class="@container mt-4 ps-11">
             <div class="relative h-36">
                 @include('partials.dashboard.parts.axis', ['scale' => $scale])
                 <div class="relative flex h-full items-end gap-1 sm:gap-2">
@@ -32,7 +32,7 @@
             </div>
             <div class="mt-2 flex gap-1 text-center text-[11px] text-zinc-500 sm:gap-2 dark:text-zinc-400">
                 @foreach ($forecastDays as $day)
-                    <span class="min-w-0 flex-1 sm:truncate"><span class="tracking-tighter sm:hidden">{{ $day['short'] }}</span><span class="hidden sm:inline">{{ $day['label'] }}</span></span>
+                    <span class="min-w-0 flex-1 leading-tight"><span class="hidden truncate @sm:block">{{ $day['weekday'] }}</span><span class="block tracking-tighter @sm:tracking-normal">{{ $day['short'] }}</span></span>
                 @endforeach
             </div>
         </div>

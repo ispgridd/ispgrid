@@ -218,7 +218,7 @@
                 @if ($this->nasKind->asksRouterOsVersion() && $this->disabledCommands !== [])
                     <x-ui.text>{{ __('If this pool does not exist on the NAS yet, paste the pool line, then the rules that send these customers to the notice page on :ip:8088.', ['ip' => $this->radiusIp]) }}</x-ui.text>
                     <pre class="rounded-lg bg-zinc-100 p-3 text-sm break-all whitespace-pre-wrap dark:bg-zinc-800" data-command>{{ implode("\n", $this->disabledCommands) }}</pre>
-                    <x-ui.alert variant="warning">{{ __('These addresses must not reach the internet, so this pool gets no NAT rule of its own: from one of them, a web page on http:// should show the notice page and nothing else should open.') }}</x-ui.alert>
+                    <x-ui.alert variant="warning">{{ __('These addresses must not reach the internet: the three filter rules let only DNS and the notice page through, also when one of your NAT rules covers this pool. If IP, Firewall, Filter Rules already has rules that accept forwarded traffic, move them above those. From one of these addresses, a web page on http:// should show the notice page and nothing else should open.') }}</x-ui.alert>
                 @endif
             </x-ui.card>
 

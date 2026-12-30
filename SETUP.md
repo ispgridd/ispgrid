@@ -101,8 +101,9 @@ Three things to know:
 
 - In **RADIUS** on the NAS, leave **Called ID**, **Domain** and **Realm** empty.
 - Leave **Require Message Auth** at `yes for request resp` (the default on RouterOS 7.15 and later, and 6.49.18
-  and later). On an older RouterOS, upgrade it, or untick **Require Message-Authenticator** for this NAS in the
-  panel.
+  and later). On an older RouterOS, upgrade it. Until then, make sure the NAS has its real
+  **RouterOS version** in the panel: ISPGrid then does not ask it for the Message-Authenticator. After the upgrade,
+  change the version there too.
 - Keep `interim-update` at 5 minutes or less. The panel treats a session it has not heard from for 15 minutes as
   closed.
 
@@ -225,7 +226,8 @@ Then add one rule for each network your customers use: the PPPoE pool, and each 
 
 **Change:** the `src-address` networks to your own.
 
-- **Do not add a rule for the disabled pool:** expired and disabled customers must not get internet.
+- **Do not add a rule for the disabled pool:** expired and disabled customers must not get internet. Section 5 also
+  blocks it with filter rules, for when a wider NAT rule covers the pool.
 - With a fixed public IP, you can use `action=src-nat to-addresses=YOUR-PUBLIC-IP` instead of `masquerade`.
 - Check each network carefully: a rule for `10.5.1.0/24` does nothing for customers in `10.50.1.0/24`.
 
@@ -238,7 +240,23 @@ When a customer expires, or you set them to inactive or suspended, ISPGrid moves
 these rules, any web page they open shows your notice page instead (served by ISPGrid on port 8088). Secure
 `https://` sites cannot be redirected: they just fail to open.
 
-First, in the panel, under **System, App settings**, fill in your ISP name, phone number and message for the
+First, block the internet for the disabled pool. Customers in it stay connected, so without these rules any NAT
+rule that covers the pool (one for `10.0.0.0/8`, or one without a source address) would give them internet:
+
+```
+/ip firewall filter add chain=forward src-address=10.0.0.0/21 protocol=udp dst-port=53 action=accept comment="ISPGrid: DNS for disabled customers"
+/ip firewall filter add chain=forward src-address=10.0.0.0/21 dst-address=10.250.0.1 protocol=tcp dst-port=8088 action=accept comment="ISPGrid: disabled customers to the notice page"
+/ip firewall filter add chain=forward src-address=10.0.0.0/21 out-interface-list=WAN action=drop comment="ISPGrid: no internet for disabled customers"
+```
+
+**Change:** the same two values as in the notice page rules below.
+
+- The first two let them look up website names and reach the notice page. The third blocks everything else to the
+  internet.
+- **The order counts.** If you already have rules in **IP, Firewall, Filter Rules** that accept forwarded traffic,
+  move these three above them.
+
+Then, in the panel, under **System, App settings**, fill in your ISP name, phone number and message for the
 notice page. Then on the NAS:
 
 ```
@@ -261,8 +279,8 @@ entry from section 1 (in Winbox, **RADIUS**). `10.0.0.0/21` to your disabled poo
 
   **Change:** `SERVER-LAN-IP` to the ISPGrid server's LAN address.
 
-**Check:** set a test customer to **Inactive**. After they reconnect, opening any `http://` website shows your
-notice page.
+**Check:** set a test customer to **Inactive**. After they reconnect, a ping to `8.8.8.8` must fail, and opening
+any `http://` website must show your notice page. If the ping works, look at the order of the filter rules again.
 
 ## 6. Set up IPoE
 
@@ -821,6 +839,7 @@ Allow SSH only from your office, and UDP port 3799 (**Disconnect**) only from th
 | Customers can ping `8.8.8.8` but websites do not open | No DNS servers in the PPPoE profile | Section 2 |
 | A customer gets "address pool not found" | A pool in the panel, or the disabled pool, is missing on the NAS | Create it with the same name (section 2) |
 | Expired customers get nothing, not even the notice page | No notice page rule, or for IPoE no route for the disabled pool | Sections 5 and 6 |
+| Expired customers still have internet | No filter rules for the disabled pool, or they are below a rule that accepts forwarded traffic | Section 5 |
 | A login is refused with a wrong secret, or the NAS gets no answer | The secret on the NAS differs from the panel | Copy it again from **Network, NAS** (eye icon) into `/radius` on the NAS (section 1) |
 | An IPoE device sees a Hotspot login page | Its IP is not the one the panel gave the customer | Fix the IP; set up the message page (section 6) |
 | **Disconnect** in the panel does nothing | `/radius incoming` is off, or the firewall drops it | Sections 1 and 8 |
