@@ -17,21 +17,33 @@ final class NasLimits
     {
         $types = self::lacking(fn (NasType $type): bool => ! $type->supportsRateExtras());
 
-        return $types === null ? null : __(':types NAS use only the upload and download speeds. Burst, priority and minimum speed work on MikroTik only.', ['types' => $types]);
+        if ($types === null) {
+            return null;
+        }
+
+        return __(':types NAS use only the upload and download speeds. Burst, priority and minimum speed work on MikroTik only.', ['types' => $types]);
     }
 
     public static function limitsNote(): ?string
     {
         $types = self::lacking(fn (NasType $type): bool => ! $type->endsSessionAtLimit());
 
-        return $types === null ? null : __("On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached. Resets and time slots still end the session on time.", ['types' => $types]);
+        if ($types === null) {
+            return null;
+        }
+
+        return __("On :types NAS a data limit or fair usage speed takes effect at the customer's next login, not the moment the limit is reached. Resets and time slots still end the session on time.", ['types' => $types]);
     }
 
     public static function addressListsNote(): ?string
     {
         $types = self::lacking(fn (NasType $type): bool => ! $type->supportsAddressLists());
 
-        return $types === null ? null : __('Address lists work on MikroTik only. :types NAS ignore them.', ['types' => $types]);
+        if ($types === null) {
+            return null;
+        }
+
+        return __('Address lists work on MikroTik only. :types NAS ignore them.', ['types' => $types]);
     }
 
     /**

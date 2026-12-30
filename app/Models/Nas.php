@@ -79,11 +79,10 @@ class Nas extends Model
      */
     public static function typesInUse(): array
     {
-        return static::query()->distinct()->pluck('type')
+        return array_values(static::query()->distinct()->pluck('type')
             ->map(fn (?string $type): NasType => NasType::tryFrom((string) $type) ?? NasType::Mikrotik)
             ->unique()
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

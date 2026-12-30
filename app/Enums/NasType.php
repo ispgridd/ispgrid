@@ -117,10 +117,11 @@ enum NasType: string
      */
     public function typeNote(): ?string
     {
-        return match ($this) {
-            self::Mikrotik => null,
-            self::AccelPpp, self::Vyos => __('PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.', ['type' => $this->label(), 'version' => $this->testedVersion()]),
-        };
+        if ($this === self::Mikrotik) {
+            return null;
+        }
+
+        return __('PPPoE only. Hotspot and IPoE need a MikroTik NAS. Tested with :type :version.', ['type' => $this->label(), 'version' => $this->testedVersion()]);
     }
 
     /**
@@ -140,10 +141,11 @@ enum NasType: string
      */
     public function messageAuthNote(): ?string
     {
-        return match ($this) {
-            self::Mikrotik => null,
-            self::AccelPpp, self::Vyos => __('FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting', ['setting' => $this->messageAuthSetting()]),
-        };
+        if ($this === self::Mikrotik) {
+            return null;
+        }
+
+        return __('FreeRADIUS drops requests from this NAS that lack it. The NAS sends it with: :setting', ['setting' => $this->messageAuthSetting()]);
     }
 
     /**
@@ -164,7 +166,7 @@ enum NasType: string
      */
     public static function withoutRouterOsVersion(): array
     {
-        return collect(self::cases())->reject->asksRouterOsVersion()->map->value->values()->all();
+        return array_values(collect(self::cases())->reject->asksRouterOsVersion()->map->value->all());
     }
 
     /**

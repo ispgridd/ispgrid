@@ -3,6 +3,7 @@
 namespace App\Support\Setup;
 
 use App\Models\Nas;
+use App\Support\Ipv4Block;
 
 /**
  * The VyOS commands for a PPPoE NAS (SETUP.md section 11): VyOS 1.5 / rolling syntax, checked on 2026.11. Each
@@ -80,18 +81,13 @@ final class VyosCommands
         $customers = self::quote((string) $setup->pool);
         $disabled = self::quote((string) $setup->disabled);
 
-        $ranges = fn (string $name, array $runs): array => [
-            "delete service pppoe-server client-ip-pool {$name}",
-            ...array_map(fn (array $run): string => "{$server} client-ip-pool {$name} range '{$run[0]}-{$run[1]}'", $runs),
-        ];
-
         return [
             'configure',
             "{$server} interface ".self::quote($setup->pppoeInterface),
             "{$server} access-concentrator ".self::quote(self::acName((string) $setup->router->shortname)),
             "{$server} gateway-address ".self::quote($setup->gateway),
-            ...$ranges($pool, RouterCommands::poolChunks($setup->pool)),
-            ...$ranges($disabledPool, RouterCommands::poolChunks($setup->disabled)),
+            ...self::poolRanges($pool, $setup->pool),
+            ...self::poolRanges($disabledPool, $setup->disabled),
             "{$server} default-pool {$pool}",
             "{$server} name-server '8.8.8.8'",
             "{$server} name-server '1.1.1.1'",
@@ -123,6 +119,19 @@ final class VyosCommands
             'commit',
             'save',
             'exit',
+        ];
+    }
+
+    /**
+     * One pool: deleted first, then its ranges, so a second paste replaces them instead of adding to them.
+     *
+     * @return list<string>
+     */
+    private static function poolRanges(string $name, Ipv4Block $block): array
+    {
+        return [
+            "delete service pppoe-server client-ip-pool {$name}",
+            ...array_map(fn (array $run): string => "set service pppoe-server client-ip-pool {$name} range '{$run[0]}-{$run[1]}'", RouterCommands::poolChunks($block)),
         ];
     }
 
