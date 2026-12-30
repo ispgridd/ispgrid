@@ -48,6 +48,23 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_tries_count_per_staff_member_however_the_email_is_typed(): void
+    {
+        $user = User::factory()->create(['email' => 'priya@example.com']);
+
+        //  The database reads these as the same email: it ignores zero-width spaces.
+        foreach (range(1, 5) as $try) {
+            $this->post(route('login.store'), [
+                'email' => 'pri'.str_repeat("\u{200B}", $try).'ya@example.com',
+                'password' => 'wrong-password',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertTooManyRequests();
+
+        $this->assertGuest();
+    }
+
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge(): void
     {
         $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
